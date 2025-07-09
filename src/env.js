@@ -12,6 +12,7 @@ export const env = createEnv({
       .enum(["development", "test", "production"])
       .default("development"),
     PROMPTLAYER_API_KEY: z.string(),
+    OPENROUTER_API_KEY: z.string(),
   },
 
   /**
@@ -31,6 +32,7 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     NODE_ENV: process.env.NODE_ENV,
     PROMPTLAYER_API_KEY: process.env.PROMPTLAYER_API_KEY,
+    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,
   },
   /**

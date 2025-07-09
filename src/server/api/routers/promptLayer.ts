@@ -97,6 +97,7 @@ export const promptLayerRouter = createTRPCRouter({
       })
 
       try {
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
         const result = await promptLayerClient.logRequest(input as any)
         return result
       } catch (error) {
