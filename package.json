@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@deepgram/sdk": "^4.9.0",
+    "@elevenlabs/elevenlabs-js": "^2.5.0",
     "@openrouter/ai-sdk-provider": "^0.7.2",
     "@prisma/client": "^6.5.0",
     "@radix-ui/react-hover-card": "^1.1.14",

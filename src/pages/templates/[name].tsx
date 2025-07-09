@@ -41,6 +41,9 @@ function TemplatePageInner() {
   const [transcriptionError, setTranscriptionError] = useState<string | null>(
     null,
   )
+  const [ttsEnabled, setTtsEnabled] = useState(false)
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const audioRef = React.useRef<HTMLAudioElement>(null)
 
   const {
     connection,
@@ -69,6 +72,8 @@ function TemplatePageInner() {
 
   const _modelsQuery = api.chat.getAvailableModels.useQuery()
   const sendMessageMutation = api.chat.sendMessage.useMutation()
+  const sendMessageWithAudioMutation =
+    api.chat.streamMessageWithAudio.useMutation()
 
   // Set default model from template data
   React.useEffect(() => {
@@ -91,7 +96,7 @@ function TemplatePageInner() {
       connectionState === SOCKET_STATES.closed
     ) {
       connectToDeepgram({
-        model: "nova-2",
+        model: "nova-3",
         language: "en-US",
         punctuate: true,
         interim_results: true,
@@ -204,19 +209,54 @@ function TemplatePageInner() {
           )
         : []
 
-      const result = await sendMessageMutation.mutateAsync({
-        messages: [...messages, newMessage],
-        model: selectedModel || "anthropic/claude-3-haiku",
-        systemMessages,
-        inputVariables,
-      })
+      if (ttsEnabled) {
+        // Use the audio-enabled endpoint
+        const result = await sendMessageWithAudioMutation.mutateAsync({
+          messages: [...messages, newMessage],
+          model: selectedModel || "anthropic/claude-3-haiku",
+          systemMessages,
+          inputVariables,
+          ttsEnabled: true,
+          voiceId: "yM93hbw8Qtvdma2wCnJG", // Ivanna voice
+        })
 
-      const assistantMessage: Message = {
-        role: "assistant",
-        content: result.content,
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: result.content,
+        }
+
+        setMessages((prev) => [...prev, assistantMessage])
+
+        // Play audio if available
+        if (result.audio && audioRef.current) {
+          const audioBlob = new Blob(
+            [Uint8Array.from(atob(result.audio), (c) => c.charCodeAt(0))],
+            { type: "audio/mp3" },
+          )
+          const audioUrl = URL.createObjectURL(audioBlob)
+          audioRef.current.src = audioUrl
+          setIsPlayingAudio(true)
+          audioRef.current.play().catch((err) => {
+            console.error("Error playing audio:", err)
+            setIsPlayingAudio(false)
+          })
+        }
+      } else {
+        // Use the regular endpoint
+        const result = await sendMessageMutation.mutateAsync({
+          messages: [...messages, newMessage],
+          model: selectedModel || "anthropic/claude-3-haiku",
+          systemMessages,
+          inputVariables,
+        })
+
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: result.content,
+        }
+
+        setMessages((prev) => [...prev, assistantMessage])
       }
-
-      setMessages((prev) => [...prev, assistantMessage])
     } catch (error) {
       console.error("Error sending message:", error)
       const errorMessage: Message = {
@@ -377,6 +417,12 @@ function TemplatePageInner() {
                           {interimTranscript}...
                         </div>
                       )}
+                      {/* biome-ignore lint/a11y/useMediaCaption: TTS audio - text already displayed above */}
+                      <audio
+                        ref={audioRef}
+                        onEnded={() => setIsPlayingAudio(false)}
+                        className="hidden"
+                      />
                       <div className="flex gap-2">
                         <button
                           onClick={() => {
@@ -438,13 +484,35 @@ function TemplatePageInner() {
                           onClick={handleSendMessage}
                           disabled={
                             !inputMessage.trim() ||
-                            sendMessageMutation.isPending
+                            sendMessageMutation.isPending ||
+                            sendMessageWithAudioMutation.isPending
                           }
                           type="button"
                           className="rounded bg-purple-600 px-4 py-2 font-medium transition-colors hover:bg-purple-700 disabled:opacity-50"
                         >
-                          {sendMessageMutation.isPending ? "..." : "Send"}
+                          {sendMessageMutation.isPending ||
+                          sendMessageWithAudioMutation.isPending
+                            ? "..."
+                            : "Send"}
                         </button>
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={ttsEnabled}
+                            onChange={(e) => setTtsEnabled(e.target.checked)}
+                            className="h-4 w-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-2 focus:ring-purple-500"
+                          />
+                          <span className="text-gray-300 text-sm">
+                            Enable Text-to-Speech (Ivanna voice)
+                          </span>
+                        </label>
+                        {isPlayingAudio && (
+                          <span className="text-purple-400 text-sm">
+                            🔊 Playing audio...
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
