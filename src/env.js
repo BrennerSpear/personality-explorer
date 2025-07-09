@@ -14,6 +14,7 @@ export const env = createEnv({
     PROMPTLAYER_API_KEY: z.string(),
     OPENROUTER_API_KEY: z.string(),
     DEEPGRAM_API_KEY: z.string(),
+    DEEPGRAM_PROJECT_ID: z.string().optional(),
   },
 
   /**
@@ -35,6 +36,7 @@ export const env = createEnv({
     PROMPTLAYER_API_KEY: process.env.PROMPTLAYER_API_KEY,
     OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY,
+    DEEPGRAM_PROJECT_ID: process.env.DEEPGRAM_PROJECT_ID,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

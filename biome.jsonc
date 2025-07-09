@@ -15,6 +15,12 @@
   "linter": {
     "enabled": true,
     "rules": {
+      "style": {
+        "noUnusedTemplateLiteral": "off"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "off"
+      },
       "nursery": {
         "useSortedClasses": {
           "level": "warn",

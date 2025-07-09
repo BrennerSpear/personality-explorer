@@ -19,10 +19,14 @@ export const chatRouter = createTRPCRouter({
           }),
         ),
         model: z.string().default("anthropic/claude-3-haiku"),
-        systemMessages: z.array(z.object({
-          role: z.literal("system"),
-          content: z.string(),
-        })).optional(),
+        systemMessages: z
+          .array(
+            z.object({
+              role: z.literal("system"),
+              content: z.string(),
+            }),
+          )
+          .optional(),
         inputVariables: z.record(z.string()).optional(),
       }),
     )
@@ -38,9 +42,11 @@ export const chatRouter = createTRPCRouter({
 
           // Replace template variables with actual values in system messages
           if (input.inputVariables) {
-            systemMessages = systemMessages.map(msg => {
+            systemMessages = systemMessages.map((msg) => {
               let content = msg.content
-              for (const [key, value] of Object.entries(input.inputVariables)) {
+              for (const [key, value] of Object.entries(
+                input.inputVariables || {},
+              )) {
                 content = content.replace(
                   new RegExp(`\\{\\{${key}\\}\\}`, "g"),
                   value,
@@ -51,10 +57,7 @@ export const chatRouter = createTRPCRouter({
           }
 
           // Add system messages at the beginning
-          processedMessages = [
-            ...systemMessages,
-            ...processedMessages,
-          ]
+          processedMessages = [...systemMessages, ...processedMessages]
         }
 
         const result = await streamText({
@@ -156,10 +159,14 @@ export const chatRouter = createTRPCRouter({
           }),
         ),
         model: z.string().default("anthropic/claude-3-haiku"),
-        systemMessages: z.array(z.object({
-          role: z.literal("system"),
-          content: z.string(),
-        })).optional(),
+        systemMessages: z
+          .array(
+            z.object({
+              role: z.literal("system"),
+              content: z.string(),
+            }),
+          )
+          .optional(),
         inputVariables: z.record(z.string()).optional(),
       }),
     )
@@ -175,9 +182,11 @@ export const chatRouter = createTRPCRouter({
 
           // Replace template variables with actual values in system messages
           if (input.inputVariables) {
-            systemMessages = systemMessages.map(msg => {
+            systemMessages = systemMessages.map((msg) => {
               let content = msg.content
-              for (const [key, value] of Object.entries(input.inputVariables)) {
+              for (const [key, value] of Object.entries(
+                input.inputVariables || {},
+              )) {
                 content = content.replace(
                   new RegExp(`\\{\\{${key}\\}\\}`, "g"),
                   value,
@@ -188,10 +197,7 @@ export const chatRouter = createTRPCRouter({
           }
 
           // Add system messages at the beginning
-          processedMessages = [
-            ...systemMessages,
-            ...processedMessages,
-          ]
+          processedMessages = [...systemMessages, ...processedMessages]
         }
 
         const result = await streamText({
