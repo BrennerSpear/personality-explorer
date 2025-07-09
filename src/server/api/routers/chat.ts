@@ -25,7 +25,7 @@ export const chatRouter = createTRPCRouter({
         })).optional(),
         inputVariables: z.record(z.string()).optional(),
       }),
-    )``
+    )
     .mutation(async ({ input }) => {
       try {
         const model = openrouter(input.model)

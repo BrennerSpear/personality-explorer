@@ -2,6 +2,7 @@ import Head from "next/head"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import React, { useState } from "react"
+import * as HoverCard from "@radix-ui/react-hover-card"
 import { api } from "~/utils/api"
 
 interface Message {
@@ -20,7 +21,7 @@ export default function TemplatePage() {
   const [inputVariables, setInputVariables] = useState<Record<string, string>>(
     {},
   )
-  const [showChat, setShowChat] = useState(false)
+  const [showPromptLayerInfo, setShowPromptLayerInfo] = useState(false)
 
   const templateQuery = api.promptLayer.getTemplate.useQuery(
     {
@@ -116,7 +117,51 @@ export default function TemplatePage() {
             </Link>
           </div>
 
-          <h1 className="mb-8 font-bold text-4xl">{name}</h1>
+          <div className="mb-8">
+            <h1 className="mb-2 font-bold text-4xl">{name}</h1>
+            <div className="mb-4 space-y-1">
+              <p className="text-purple-300 text-xl">
+                {templateQuery.data?.metadata?.model?.model_config_display_name || 
+                 templateQuery.data?.llm_kwargs?.model || 
+                 "Loading..."}
+              </p>
+              <div className="flex items-center gap-2">
+                <HoverCard.Root>
+                  <HoverCard.Trigger asChild>
+                    <span className="cursor-help text-gray-300 underline decoration-dotted">
+                      Character
+                    </span>
+                  </HoverCard.Trigger>
+                  <HoverCard.Portal>
+                    <HoverCard.Content 
+                      className="w-[450px] max-h-[500px] overflow-y-auto rounded-lg bg-gray-900 p-5 shadow-lg"
+                      sideOffset={5}
+                    >
+                      <div className="space-y-4">
+                        <h3 className="font-semibold text-white text-lg">System Prompts</h3>
+                        {templateQuery.data?.llm_kwargs?.messages
+                          ?.filter((msg: any) => msg.role === "system")
+                          ?.map((msg: any, index: number) => (
+                            <div key={index} className="rounded-md bg-gray-800 p-3">
+                              <p className="whitespace-pre-wrap text-gray-200 text-sm">
+                                {msg.content}
+                              </p>
+                            </div>
+                          )) || (
+                          <p className="text-gray-400">No system prompts defined</p>
+                        )}
+                      </div>
+                      <HoverCard.Arrow className="fill-gray-900" />
+                    </HoverCard.Content>
+                  </HoverCard.Portal>
+                </HoverCard.Root>
+                <span className="text-gray-400">•</span>
+                <span className="text-gray-300">
+                  Version {templateQuery.data?.version || "1"}
+                </span>
+              </div>
+            </div>
+          </div>
 
           {templateQuery.isLoading ? (
             <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
@@ -130,247 +175,17 @@ export default function TemplatePage() {
             </div>
           ) : templateQuery.data ? (
             <div className="grid gap-6">
-              <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                <h2 className="mb-4 font-semibold text-2xl">
-                  Template Content
-                </h2>
-                <div className="rounded bg-black/50 p-4">
-                  <pre className="overflow-x-auto whitespace-pre-wrap break-words text-sm">
-                    {typeof templateQuery.data.prompt_template === "string"
-                      ? templateQuery.data.prompt_template
-                      : JSON.stringify(
-                          templateQuery.data.prompt_template,
-                          null,
-                          2,
-                        )}
-                  </pre>
-                </div>
-              </div>
-
-              {templateQuery.data.metadata && (
-                <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                  <h2 className="mb-4 font-semibold text-2xl">Metadata</h2>
-                  <div className="space-y-2">
-                    {Object.entries(templateQuery.data.metadata).map(
-                      ([key, value]) => (
-                        <div key={key} className="flex items-start gap-2">
-                          <span className="font-medium text-purple-400">
-                            {key}:
-                          </span>
-                          <span className="text-gray-300">{String(value)}</span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {templateQuery.data.tags &&
-                templateQuery.data.tags.length > 0 && (
-                  <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                    <h2 className="mb-4 font-semibold text-2xl">Tags</h2>
-                    <div className="flex flex-wrap gap-2">
-                      {templateQuery.data.tags.map((tag: string) => (
-                        <span
-                          key={tag}
-                          className="rounded-full bg-purple-600/50 px-3 py-1 text-sm"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              {(templateQuery.data as any).input_variables && (
-                <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                  <h2 className="mb-4 font-semibold text-2xl">
-                    Input Variables
-                  </h2>
-                  <div className="space-y-2">
-                    {Object.entries(
-                      (templateQuery.data as any).input_variables,
-                    ).map(([key, value]) => (
-                      <div key={key} className="rounded bg-white/5 p-3">
-                        <p className="font-medium">{key}</p>
-                        {value !== null && value !== undefined && (
-                          <p className="mt-1 text-gray-300 text-sm">
-                            {typeof value === "object"
-                              ? JSON.stringify(value, null, 2)
-                              : String(value)}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                <h2 className="mb-4 font-semibold text-2xl">Version Options</h2>
-                <div className="flex gap-4">
-                  <div>
-                    <label className="mb-2 block font-medium text-sm">
-                      Version Number
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="Latest"
-                      value={selectedVersion || ""}
-                      onChange={(e) =>
-                        setSelectedVersion(
-                          e.target.value ? Number(e.target.value) : undefined,
-                        )
-                      }
-                      className="rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-2 block font-medium text-sm">
-                      Label
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. production"
-                      value={selectedLabel || ""}
-                      onChange={(e) =>
-                        setSelectedLabel(e.target.value || undefined)
-                      }
-                      className="rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400"
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      onClick={() => templateQuery.refetch()}
-                      type="button"
-                      className="rounded bg-purple-600 px-4 py-2 font-medium transition-colors hover:bg-purple-700"
-                    >
-                      Load Version
-                    </button>
-                  </div>
-                </div>
-              </div>
+                <h2 className="mb-4 font-semibold text-2xl">Conversation</h2>
 
-              <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="font-semibold text-2xl">AI Conversation</h2>
-                  <button
-                    onClick={() => setShowChat(!showChat)}
-                    type="button"
-                    className="rounded bg-purple-600 px-4 py-2 font-medium transition-colors hover:bg-purple-700"
+                <div className="space-y-4">
+                  <div
+                    className="flex flex-col rounded bg-black/50 p-4"
+                    style={{ height: "600px" }}
                   >
-                    {showChat ? "Hide Chat" : "Start Chat"}
-                  </button>
-                </div>
-
-                {showChat && (
-                  <div className="space-y-4">
-                    <div className="mb-4">
-                      <label className="mb-2 block font-medium text-sm">
-                        Model
-                      </label>
-                      <div className="rounded bg-white/20 px-3 py-2 text-white">
-                        {templateQuery.data?.metadata?.model?.model_config_display_name || 
-                         templateQuery.data?.llm_kwargs?.model || 
-                         "Loading..."}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block font-medium text-sm">
-                        Template Variables
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {Object.keys(inputVariables).length === 0 ? (
-                          <div className="col-span-2">
-                            <input
-                              type="text"
-                              placeholder="Variable name (e.g., name)"
-                              onKeyPress={(e) => {
-                                if (e.key === "Enter") {
-                                  const target = e.target as HTMLInputElement
-                                  const key = target.value.trim()
-                                  if (key) {
-                                    setInputVariables((prev) => ({
-                                      ...prev,
-                                      [key]: "",
-                                    }))
-                                    target.value = ""
-                                  }
-                                }
-                              }}
-                              className="w-full rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400"
-                            />
-                            <p className="mt-1 text-gray-400 text-xs">
-                              Press Enter to add a variable
-                            </p>
-                          </div>
-                        ) : (
-                          Object.entries(inputVariables).map(([key, value]) => (
-                            <div key={key} className="flex gap-2">
-                              <label className="flex-1">
-                                <span className="block text-gray-400 text-xs">
-                                  {key}
-                                </span>
-                                <input
-                                  type="text"
-                                  value={value}
-                                  onChange={(e) =>
-                                    setInputVariables((prev) => ({
-                                      ...prev,
-                                      [key]: e.target.value,
-                                    }))
-                                  }
-                                  className="w-full rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400"
-                                  placeholder={`Value for ${key}`}
-                                />
-                              </label>
-                              <button
-                                onClick={() =>
-                                  setInputVariables((prev) => {
-                                    const newVars = { ...prev }
-                                    delete newVars[key]
-                                    return newVars
-                                  })
-                                }
-                                type="button"
-                                className="mt-5 rounded bg-red-600/50 px-2 py-1 text-xs hover:bg-red-600"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))
-                        )}
-                        {Object.keys(inputVariables).length > 0 && (
-                          <button
-                            onClick={() => {
-                              const key = prompt("Enter variable name:")
-                              if (key?.trim()) {
-                                setInputVariables((prev) => ({
-                                  ...prev,
-                                  [key.trim()]: "",
-                                }))
-                              }
-                            }}
-                            type="button"
-                            className="rounded bg-green-600/50 px-3 py-2 text-sm hover:bg-green-600"
-                          >
-                            + Add Variable
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className="rounded bg-black/50 p-4"
-                      style={{ height: "400px" }}
-                    >
-                      <div className="mb-4 h-80 overflow-y-auto">
-                        {messages.length === 0 ? (
-                          <div className="flex h-full items-center justify-center text-gray-400">
-                            Start a conversation using the prompt template
-                          </div>
-                        ) : (
+                    <div className="mb-4 flex-1 overflow-y-auto">
+                        {messages.length > 0 && (
                           <div className="space-y-3">
                             {messages.map((message, index) => (
                               <div
@@ -394,8 +209,8 @@ export default function TemplatePage() {
                             ))}
                           </div>
                         )}
-                      </div>
-                      <div className="flex gap-2">
+                    </div>
+                    <div className="flex gap-2">
                         <input
                           type="text"
                           value={inputMessage}
@@ -416,19 +231,28 @@ export default function TemplatePage() {
                         >
                           {sendMessageMutation.isPending ? "..." : "Send"}
                         </button>
-                      </div>
                     </div>
                   </div>
-                )}
+                </div>
               </div>
 
               <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-                <h2 className="mb-4 font-semibold text-2xl">Raw Response</h2>
-                <div className="rounded bg-black/50 p-4">
-                  <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">
-                    {JSON.stringify(templateQuery.data, null, 2)}
-                  </pre>
-                </div>
+                <button
+                  onClick={() => setShowPromptLayerInfo(!showPromptLayerInfo)}
+                  className="mb-4 flex w-full items-center justify-between text-left"
+                >
+                  <h2 className="font-semibold text-2xl">PromptLayer Info</h2>
+                  <span className={`text-2xl transition-transform duration-200 ${showPromptLayerInfo ? 'rotate-90' : ''}`}>
+                    {showPromptLayerInfo ? '▼' : '▶'}
+                  </span>
+                </button>
+                {showPromptLayerInfo && (
+                  <div className="rounded bg-black/50 p-4">
+                    <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">
+                      {JSON.stringify(templateQuery.data, null, 2)}
+                    </pre>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
