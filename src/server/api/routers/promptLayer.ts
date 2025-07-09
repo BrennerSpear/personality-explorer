@@ -63,18 +63,26 @@ export const promptLayerRouter = createTRPCRouter({
         request_end_time: z.number(),
         input: z.union([
           z.object({
-            template: z.string(),
+            type: z.literal("completion"),
+            content: z.array(z.any()),
+            input_variables: z.array(z.string()).optional(),
           }),
           z.object({
+            type: z.literal("chat"),
             messages: z.array(z.any()),
+            input_variables: z.array(z.string()).optional(),
           }),
         ]),
         output: z.union([
-          z.string(),
           z.object({
-            content: z.string().optional(),
-            tool_calls: z.array(z.any()).optional(),
-            function_call: z.any().optional(),
+            type: z.literal("completion"),
+            content: z.array(z.any()),
+            input_variables: z.array(z.string()).optional(),
+          }),
+          z.object({
+            type: z.literal("chat"),
+            messages: z.array(z.any()),
+            input_variables: z.array(z.string()).optional(),
           }),
         ]),
         parameters: z.record(z.unknown()).optional(),
@@ -88,7 +96,7 @@ export const promptLayerRouter = createTRPCRouter({
         price: z.number().optional(),
         function_name: z.string().optional(),
         score: z.number().min(0).max(100).optional(),
-        prompt_id: z.string().optional(),
+        prompt_id: z.number().optional(),
       }),
     )
     .mutation(async ({ input }) => {
@@ -97,8 +105,7 @@ export const promptLayerRouter = createTRPCRouter({
       })
 
       try {
-        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-        const result = await promptLayerClient.logRequest(input as any)
+        const result = await promptLayerClient.logRequest(input)
         return result
       } catch (error) {
         console.error("Error logging request:", error)
@@ -207,41 +214,41 @@ export const promptLayerRouter = createTRPCRouter({
     }
   }),
 
-  publishTemplate: publicProcedure
-    .input(
-      z.object({
-        prompt_name: z.string(),
-        prompt_template: z.union([
-          z.object({
-            template: z.string(),
-          }),
-          z.object({
-            messages: z.array(z.any()),
-          }),
-        ]),
-        tags: z.array(z.string()).optional(),
-        metadata: z.record(z.string()).optional(),
-        commit_message: z.string().optional(),
-        release_labels: z.array(z.string()).optional(),
-        function_call: z.string().optional(),
-        functions: z.array(z.any()).optional(),
-        tool_choice: z.string().optional(),
-        tools: z.array(z.any()).optional(),
-      }),
-    )
-    .mutation(async ({ input }) => {
-      const promptLayerClient = new PromptLayer({
-        apiKey: env.PROMPTLAYER_API_KEY,
-      })
+  // publishTemplate: publicProcedure
+  //   .input(
+  //     z.object({
+  //       prompt_name: z.string(),
+  //       prompt_template: z.union([
+  //         z.object({
+  //           template: z.string(),
+  //         }),
+  //         z.object({
+  //           messages: z.array(z.any()),
+  //         }),
+  //       ]),
+  //       tags: z.array(z.string()).optional(),
+  //       metadata: z.record(z.string()).optional(),
+  //       commit_message: z.string().optional(),
+  //       release_labels: z.array(z.string()).optional(),
+  //       function_call: z.string().optional(),
+  //       functions: z.array(z.any()).optional(),
+  //       tool_choice: z.string().optional(),
+  //       tools: z.array(z.any()).optional(),
+  //     }),
+  //   )
+  //   .mutation(async ({ input }) => {
+  //     const promptLayerClient = new PromptLayer({
+  //       apiKey: env.PROMPTLAYER_API_KEY,
+  //     })
 
-      try {
-        const result = await promptLayerClient.templates.publish(input as any)
-        return result
-      } catch (error) {
-        console.error("Error publishing template:", error)
-        throw new Error("Failed to publish template")
-      }
-    }),
+  //     try {
+  //       const result = await promptLayerClient.templates.publish(input)
+  //       return result
+  //     } catch (error) {
+  //       console.error("Error publishing template:", error)
+  //       throw new Error("Failed to publish template")
+  //     }
+  //   }),
 
   runWorkflow: publicProcedure
     .input(

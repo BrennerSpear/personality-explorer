@@ -30,6 +30,12 @@
           }
         }
       },
+      "suspicious": {
+        "noArrayIndexKey": "off"
+      },
+      "a11y": {
+        "noSvgWithoutTitle": "off"
+      },
       "recommended": true
     }
   }

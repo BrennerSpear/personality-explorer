@@ -39,18 +39,13 @@ export default function Home() {
                 <div className="space-y-2">
                   {Array.isArray(templatesQuery.data) &&
                   templatesQuery.data.length > 0 ? (
-                    templatesQuery.data.map((template: any) => (
+                    templatesQuery.data.map((template) => (
                       <Link
                         key={template.id || template.prompt_name}
                         href={`/templates/${encodeURIComponent(template.prompt_name)}`}
                         className="block rounded bg-white/5 p-3 transition-colors hover:bg-white/10"
                       >
                         <p className="font-semibold">{template.prompt_name}</p>
-                        {template.version_number && (
-                          <p className="text-gray-300 text-sm">
-                            Version: {template.version_number}
-                          </p>
-                        )}
                         {template.tags?.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {template.tags.map((tag: string) => (

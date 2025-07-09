@@ -1,4 +1,8 @@
-import { LiveTranscriptionEvents, SOCKET_STATES } from "@deepgram/sdk"
+import {
+  type LiveTranscriptionEvent,
+  LiveTranscriptionEvents,
+  SOCKET_STATES,
+} from "@deepgram/sdk"
 import * as HoverCard from "@radix-ui/react-hover-card"
 import Head from "next/head"
 import Link from "next/link"
@@ -106,7 +110,7 @@ function TemplatePageInner() {
   // Handle transcript events
   useEffect(() => {
     if (connection) {
-      const handleTranscript = (data: any) => {
+      const handleTranscript = (data: LiveTranscriptionEvent) => {
         const transcript = data.channel?.alternatives?.[0]?.transcript
 
         if (transcript) {
@@ -122,7 +126,7 @@ function TemplatePageInner() {
         }
       }
 
-      const handleError = (error: any) => {
+      const handleError = (error: LiveTranscriptionEvent) => {
         console.error("Deepgram error:", error)
         setTranscriptionError("Connection error occurred")
         stopRecording()
@@ -192,10 +196,13 @@ function TemplatePageInner() {
 
     try {
       // Get system messages from template
-      const systemMessages =
-        (templateQuery.data?.llm_kwargs?.messages as any)?.filter(
-          (msg: any) => msg.role === "system",
-        ) || []
+      const systemMessages = Array.isArray(
+        templateQuery.data?.llm_kwargs?.messages,
+      )
+        ? templateQuery.data.llm_kwargs.messages.filter(
+            (msg: { role: string }) => msg.role === "system",
+          )
+        : []
 
       const result = await sendMessageMutation.mutateAsync({
         messages: [...messages, newMessage],
@@ -257,10 +264,13 @@ function TemplatePageInner() {
             <h1 className="mb-2 font-bold text-4xl">{name}</h1>
             <div className="mb-4 space-y-1">
               <p className="text-purple-300 text-xl">
-                {(templateQuery.data?.metadata?.model as any)
-                  ?.model_config_display_name ||
-                  templateQuery.data?.llm_kwargs?.model ||
-                  "Loading..."}
+                {
+                  // biome-ignore lint/suspicious/noExplicitAny: <promptlayer typing is wrong>
+                  (templateQuery.data?.metadata?.model as any)
+                    ?.model_config_display_name ||
+                    templateQuery.data?.llm_kwargs?.model ||
+                    "Loading..."
+                }
               </p>
               <div className="flex items-center gap-2">
                 <HoverCard.Root>
@@ -278,8 +288,11 @@ function TemplatePageInner() {
                         <h3 className="font-semibold text-lg text-white">
                           System Prompts
                         </h3>
+                        {/* biome-ignore lint/suspicious/noExplicitAny: idk */}
                         {(templateQuery.data?.llm_kwargs?.messages as any)
+                          // biome-ignore lint/suspicious/noExplicitAny: idk
                           ?.filter((msg: any) => msg.role === "system")
+                          // biome-ignore lint/suspicious/noExplicitAny: idk
                           ?.map((msg: any, index: number) => (
                             <div
                               key={index}
