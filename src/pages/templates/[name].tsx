@@ -9,6 +9,7 @@ import Head from "next/head"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import React, { useEffect, useState } from "react"
+import { ThemeToggle } from "~/components/ThemeToggle"
 import {
   DeepgramContextProvider,
   useDeepgram,
@@ -215,7 +216,7 @@ function TemplatePageInner() {
 
   if (!name || typeof name !== "string") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#2e026d] to-[#15162c] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-bg-secondary to-bg-primary text-text-primary">
         <p>Loading...</p>
       </div>
     )
@@ -228,21 +229,22 @@ function TemplatePageInner() {
         <meta name="description" content={`Details for ${name} template`} />
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <main className="min-h-screen bg-gradient-to-b from-[#2e026d] to-[#15162c] text-white">
+      <main className="min-h-screen bg-gradient-to-b from-bg-secondary to-bg-primary text-text-primary">
         <div className="container mx-auto px-4 py-8">
-          <div className="mb-6">
+          <div className="mb-6 flex items-center justify-between">
             <Link
               href="/"
-              className="text-purple-400 transition-colors hover:text-purple-300"
+              className="text-text-accent transition-colors hover:text-primary-300"
             >
               ← Back to Dashboard
             </Link>
+            <ThemeToggle />
           </div>
 
           <div className="mb-8">
             <h1 className="mb-2 font-bold text-4xl">{name}</h1>
             <div className="mb-4 space-y-1">
-              <p className="text-purple-300 text-xl">
+              <p className="text-text-accent text-xl">
                 {
                   // biome-ignore lint/suspicious/noExplicitAny: <promptlayer typing is wrong>
                   (templateQuery.data?.metadata?.model as any)
@@ -254,17 +256,17 @@ function TemplatePageInner() {
               <div className="flex items-center gap-2">
                 <HoverCard.Root>
                   <HoverCard.Trigger asChild>
-                    <span className="cursor-help text-gray-300 underline decoration-dotted">
+                    <span className="cursor-help text-text-secondary underline decoration-dotted">
                       Character
                     </span>
                   </HoverCard.Trigger>
                   <HoverCard.Portal>
                     <HoverCard.Content
-                      className="max-h-[500px] w-[450px] overflow-y-auto rounded-lg bg-gray-900 p-5 shadow-lg"
+                      className="max-h-[500px] w-[450px] overflow-y-auto rounded-lg bg-bg-accent p-5 shadow-lg"
                       sideOffset={5}
                     >
                       <div className="space-y-4">
-                        <h3 className="font-semibold text-lg text-white">
+                        <h3 className="font-semibold text-lg text-text-primary">
                           System Prompts
                         </h3>
                         {/* biome-ignore lint/suspicious/noExplicitAny: idk */}
@@ -275,24 +277,24 @@ function TemplatePageInner() {
                           ?.map((msg: any, index: number) => (
                             <div
                               key={index}
-                              className="rounded-md bg-gray-800 p-3"
+                              className="rounded-md bg-bg-surface p-3"
                             >
-                              <p className="whitespace-pre-wrap text-gray-200 text-sm">
+                              <p className="whitespace-pre-wrap text-sm text-text-secondary">
                                 {msg.content}
                               </p>
                             </div>
                           )) || (
-                          <p className="text-gray-400">
+                          <p className="text-text-muted">
                             No system prompts defined
                           </p>
                         )}
                       </div>
-                      <HoverCard.Arrow className="fill-gray-900" />
+                      <HoverCard.Arrow className="fill-bg-accent" />
                     </HoverCard.Content>
                   </HoverCard.Portal>
                 </HoverCard.Root>
-                <span className="text-gray-400">•</span>
-                <span className="text-gray-300">
+                <span className="text-text-muted">•</span>
+                <span className="text-text-secondary">
                   Version {templateQuery.data?.version || "1"}
                 </span>
               </div>
@@ -300,23 +302,23 @@ function TemplatePageInner() {
           </div>
 
           {templateQuery.isLoading ? (
-            <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
+            <div className="rounded-lg bg-bg-surface p-6 backdrop-blur">
               <p>Loading template details...</p>
             </div>
           ) : templateQuery.error ? (
-            <div className="rounded-lg bg-red-900/20 p-6 backdrop-blur">
-              <p className="text-red-400">
+            <div className="rounded-lg bg-error/20 p-6 backdrop-blur">
+              <p className="text-error">
                 Error loading template: {templateQuery.error.message}
               </p>
             </div>
           ) : templateQuery.data ? (
             <div className="grid gap-6">
-              <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
+              <div className="rounded-lg bg-bg-surface p-6 backdrop-blur">
                 <h2 className="mb-4 font-semibold text-2xl">Conversation</h2>
 
                 <div className="space-y-4">
                   <div
-                    className="flex flex-col rounded bg-black/50 p-4"
+                    className="flex flex-col rounded bg-bg-accent p-4"
                     style={{ height: "600px" }}
                   >
                     <div className="mb-4 flex-1 overflow-y-auto">
@@ -334,8 +336,8 @@ function TemplatePageInner() {
                               <div
                                 className={`max-w-xs rounded-lg p-3 ${
                                   message.role === "user"
-                                    ? "bg-purple-600 text-white"
-                                    : "bg-gray-700 text-gray-100"
+                                    ? "bg-primary-600 text-white"
+                                    : "bg-bg-surface text-text-secondary"
                                 }`}
                               >
                                 <p className="text-sm">{message.content}</p>
@@ -347,12 +349,12 @@ function TemplatePageInner() {
                     </div>
                     <div className="space-y-2">
                       {transcriptionError && (
-                        <div className="rounded bg-red-500/20 px-3 py-1 text-red-300 text-sm">
+                        <div className="rounded bg-error/20 px-3 py-1 text-error text-sm">
                           {transcriptionError}
                         </div>
                       )}
                       {interimTranscript && (
-                        <div className="rounded bg-gray-700/50 px-3 py-1 text-gray-400 text-sm italic">
+                        <div className="rounded bg-bg-surface/50 px-3 py-1 text-sm text-text-muted italic">
                           {interimTranscript}...
                         </div>
                       )}
@@ -383,7 +385,7 @@ function TemplatePageInner() {
                           className={`rounded px-4 py-2 font-medium transition-colors ${
                             isRecording
                               ? "bg-red-600 hover:bg-red-700"
-                              : "bg-gray-600 hover:bg-gray-700"
+                              : "bg-bg-surface hover:bg-bg-overlay"
                           }`}
                           aria-label={
                             isRecording ? "Stop recording" : "Start recording"
@@ -424,14 +426,14 @@ function TemplatePageInner() {
                               : "Loading model..."
                           }
                           disabled={isLoading || !selectedModel}
-                          className="flex-1 rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400 disabled:opacity-50"
+                          className="flex-1 rounded bg-bg-surface px-3 py-2 text-text-primary placeholder-text-muted disabled:opacity-50"
                         />
                         <button
                           type="submit"
                           disabled={
                             !input.trim() || isLoading || !selectedModel
                           }
-                          className="rounded bg-purple-600 px-4 py-2 font-medium transition-colors hover:bg-purple-700 disabled:opacity-50"
+                          className="rounded bg-primary-600 px-4 py-2 font-medium transition-colors hover:bg-primary-700 disabled:opacity-50"
                         >
                           {isLoading
                             ? "..."
@@ -446,14 +448,14 @@ function TemplatePageInner() {
                             type="checkbox"
                             checked={ttsEnabled}
                             onChange={(e) => setTtsEnabled(e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-2 focus:ring-purple-500"
+                            className="h-4 w-4 rounded border-border-primary bg-bg-surface text-primary-600 focus:ring-2 focus:ring-primary-500"
                           />
-                          <span className="text-gray-300 text-sm">
+                          <span className="text-sm text-text-secondary">
                             Enable Text-to-Speech (Ivanna voice)
                           </span>
                         </label>
                         {isPlayingAudio && (
-                          <span className="text-purple-400 text-sm">
+                          <span className="text-sm text-text-accent">
                             🔊 Playing audio...
                           </span>
                         )}
@@ -463,7 +465,7 @@ function TemplatePageInner() {
                 </div>
               </div>
 
-              <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
+              <div className="rounded-lg bg-bg-surface p-6 backdrop-blur">
                 <button
                   type="button"
                   onClick={() => setShowPromptLayerInfo(!showPromptLayerInfo)}
@@ -477,7 +479,7 @@ function TemplatePageInner() {
                   </span>
                 </button>
                 {showPromptLayerInfo && (
-                  <div className="rounded bg-black/50 p-4">
+                  <div className="rounded bg-bg-accent p-4">
                     <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">
                       {JSON.stringify(templateQuery.data, null, 2)}
                     </pre>
@@ -486,8 +488,8 @@ function TemplatePageInner() {
               </div>
             </div>
           ) : (
-            <div className="rounded-lg bg-white/10 p-6 backdrop-blur">
-              <p className="text-gray-400">No template data available</p>
+            <div className="rounded-lg bg-bg-surface p-6 backdrop-blur">
+              <p className="text-text-muted">No template data available</p>
             </div>
           )}
         </div>
