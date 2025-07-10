@@ -1,3 +1,4 @@
+import { processDataStream, type DataStreamPart } from "@ai-sdk/ui-utils"
 import { useChat } from "@ai-sdk/react"
 import {
   type LiveTranscriptionEvent,
@@ -8,7 +9,7 @@ import * as HoverCard from "@radix-ui/react-hover-card"
 import Head from "next/head"
 import Link from "next/link"
 import { useRouter } from "next/router"
-import React, { useEffect, useState } from "react"
+import React, { useCallback, useEffect, useState } from "react"
 import {
   DeepgramContextProvider,
   useDeepgram,
@@ -35,9 +36,11 @@ function TemplatePageInner() {
   const [transcriptionError, setTranscriptionError] = useState<string | null>(
     null,
   )
-  const [ttsEnabled, setTtsEnabled] = useState(false)
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const [ttsEnabled, setTtsEnabled] = useState(true)
+
+  const [audioQueue, setAudioQueue] = useState<string[]>([])
   const audioRef = React.useRef<HTMLAudioElement>(null)
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
 
   const {
     connection,
@@ -71,6 +74,41 @@ function TemplatePageInner() {
       )
     : []
 
+  const teeFetch: typeof fetch = async (input, init) => {
+    const res = await fetch(input, init)
+    const clone = res.clone() // 1️⃣ feed clone to useChat
+    if (!res.body) {
+      throw new Error("No response body")
+    }
+    processDataStream({
+      stream: res.body, // 2️⃣ parse original for audio
+      onFilePart: (f) => {
+        console.log("🔊 [TemplatePage] live file:", f)
+        const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))
+        const url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType }))
+        setAudioQueue((prev) => [...prev, url])
+      },
+    })
+    return clone
+  }
+
+  const playNext = useCallback(() => {
+    if (isPlayingAudio || audioQueue.length === 0) return
+
+    const next = audioQueue[0]
+    setAudioQueue((q) => q.slice(1))
+
+    if (audioRef.current && next) {
+      audioRef.current.src = next
+      audioRef.current.play().catch(console.error)
+      setIsPlayingAudio(true)
+    }
+  }, [isPlayingAudio, audioQueue])
+
+  useEffect(() => {
+    playNext()
+  }, [audioQueue, isPlayingAudio, playNext])
+
   // Use AI SDK's useChat hook for streaming - only when we have a model
   const {
     messages,
@@ -81,6 +119,7 @@ function TemplatePageInner() {
     setInput,
   } = useChat({
     api: "/api/chat",
+    fetch: teeFetch,
     body: {
       model: selectedModel,
       systemMessages,
@@ -457,6 +496,12 @@ function TemplatePageInner() {
                             🔊 Playing audio...
                           </span>
                         )}
+                        {/* biome-ignore lint/a11y/useMediaCaption: TTS audio - text already displayed above */}
+                        <audio
+                          ref={audioRef}
+                          onEnded={() => setIsPlayingAudio(false)}
+                          className="hidden"
+                        />
                       </div>
                     </div>
                   </div>

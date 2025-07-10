@@ -20,7 +20,8 @@
     "precommit": "pnpm run typecheck &&pnpm run lint"
   },
   "dependencies": {
-    "@ai-sdk/react": "^1.2.12",
+    "@ai-sdk/react": "1.2.12",
+    "@ai-sdk/ui-utils": "^1.2.11",
     "@deepgram/sdk": "^4.9.0",
     "@elevenlabs/elevenlabs-js": "^2.5.0",
     "@openrouter/ai-sdk-provider": "^0.7.2",
@@ -33,6 +34,7 @@
     "@trpc/react-query": "^11.0.0",
     "@trpc/server": "^11.0.0",
     "ai": "^4.3.17",
+    "hume": "^0.11.4",
     "next": "^15.2.3",
     "promptlayer": "^1.0.35",
     "react": "^19.0.0",

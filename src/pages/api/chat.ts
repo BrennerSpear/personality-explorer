@@ -1,5 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider"
-import { streamText } from "ai"
+import { createDataStreamResponse, streamText, StreamData } from "ai"
+import { HumeClient } from "hume"
 import { env } from "~/env"
 
 export const config = {
@@ -19,7 +20,7 @@ export default async function handler(req: Request) {
   }
 
   try {
-    const { messages, model, systemMessages, inputVariables } = await req.json()
+    const { messages, model, systemMessages } = await req.json()
 
     if (!model) {
       return new Response(JSON.stringify({ error: "Model is required" }), {
@@ -30,37 +31,56 @@ export default async function handler(req: Request) {
 
     const aiModel = openrouter(model)
 
-    let processedMessages = [...messages]
+    const processedMessages = [...systemMessages, ...messages]
 
-    // Process system messages
-    if (systemMessages && systemMessages.length > 0) {
-      let systemMsgs = [...systemMessages]
+    // Stream text + incremental Hume audio
+    return createDataStreamResponse({
+      async execute(ds) {
+        const hume = new HumeClient({ apiKey: env.HUME_API_KEY })
 
-      // Replace template variables
-      if (inputVariables) {
-        systemMsgs = systemMsgs.map((msg) => {
-          let content = msg.content
-          for (const [key, value] of Object.entries(inputVariables || {})) {
-            content = content.replace(
-              new RegExp(`\\{\\{${key}\\}\\}`, "g"),
-              value,
-            )
+        let buf = ""
+
+        // Fire‑and‑forget TTS for each chunk we decide to speak
+        const speak = async (chunk: string) => {
+          if (!chunk) return
+          const iter = await hume.tts.synthesizeJsonStreaming({
+            utterances: [{ text: chunk }],
+            stripHeaders: true,
+          })
+          for await (const { audio } of iter) {
+            const payload = {
+              data: audio,
+              mimeType: "audio/mpeg",
+            }
+            ds.write(`k:${JSON.stringify(payload)}\n`)
           }
-          return { ...msg, content }
+        }
+
+        // Kick off the LLM stream
+        const result = streamText({
+          model: aiModel,
+          messages: processedMessages,
+          maxTokens: 1000,
+          onChunk({ chunk }) {
+            // Buffer tokens for sentence‑level TTS
+            buf += chunk.type === "text-delta" ? chunk.textDelta : ""
+            if (/[.!?]\s$/.test(buf) || buf.length > 120) {
+              const speakNow = buf.trim()
+              buf = ""
+              // don't block streaming
+              speak(speakNow)
+            }
+          },
+          onFinish() {
+            // Flush leftovers
+            return speak(buf.trim())
+          },
         })
-      }
 
-      processedMessages = [...systemMsgs, ...processedMessages]
-    }
-
-    const result = await streamText({
-      model: aiModel,
-      messages: processedMessages,
-      maxTokens: 1000,
+        // Let AI‑SDK handle the normal text parts
+        result.mergeIntoDataStream(ds)
+      },
     })
-
-    // Use the built-in streaming response
-    return result.toDataStreamResponse()
   } catch (error) {
     console.error("Streaming error:", error)
     return new Response(
