@@ -178,4 +178,8 @@ Current schema includes:
 4. **Testing**: Run `pnpm check` and `pnpm typecheck` before commits
 5. **Database**: Use Prisma for database operations and migrations
 
+### Package and external API usage
+- use the typescript-lsp to discover a package's functions and parameters
+- research the docs to understand the canonical way to use the package
+
 ## Architecture Considerations

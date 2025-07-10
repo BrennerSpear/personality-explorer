@@ -1,3 +1,4 @@
+import { useChat } from "@ai-sdk/react"
 import {
   type LiveTranscriptionEvent,
   LiveTranscriptionEvents,
@@ -19,18 +20,11 @@ import {
 } from "~/context/MicrophoneContextProvider"
 import { api } from "~/utils/api"
 
-interface Message {
-  role: "user" | "assistant" | "system"
-  content: string
-}
-
 function TemplatePageInner() {
   const router = useRouter()
   const { name } = router.query
   const [selectedVersion, _setSelectedVersion] = useState<number | undefined>()
   const [selectedLabel, _setSelectedLabel] = useState<string | undefined>()
-  const [messages, setMessages] = useState<Message[]>([])
-  const [inputMessage, setInputMessage] = useState("")
   const [selectedModel, setSelectedModel] = useState<string | undefined>()
   const [inputVariables, _setInputVariables] = useState<Record<string, string>>(
     {},
@@ -70,10 +64,34 @@ function TemplatePageInner() {
     },
   )
 
-  const _modelsQuery = api.chat.getAvailableModels.useQuery()
-  const sendMessageMutation = api.chat.sendMessage.useMutation()
-  const sendMessageWithAudioMutation =
-    api.chat.streamMessageWithAudio.useMutation()
+  // Get system messages from template for useChat
+  const systemMessages = Array.isArray(templateQuery.data?.llm_kwargs?.messages)
+    ? templateQuery.data.llm_kwargs.messages.filter(
+        (msg: { role: string }) => msg.role === "system",
+      )
+    : []
+
+  // Use AI SDK's useChat hook for streaming - only when we have a model
+  const {
+    messages,
+    input,
+    handleInputChange,
+    handleSubmit,
+    isLoading,
+    setInput,
+  } = useChat({
+    api: "/api/chat",
+    body: {
+      model: selectedModel,
+      systemMessages,
+      inputVariables,
+    },
+    // Only enable chat when we have a selected model
+    initialMessages: [],
+    onError: (error) => {
+      console.error("Chat error:", error)
+    },
+  })
 
   // Set default model from template data
   React.useEffect(() => {
@@ -120,7 +138,7 @@ function TemplatePageInner() {
 
         if (transcript) {
           if (data.is_final) {
-            setInputMessage((prev) => {
+            setInput((prev) => {
               const newMessage = prev + (prev ? " " : "") + transcript
               setInterimTranscript("")
               return newMessage
@@ -145,7 +163,7 @@ function TemplatePageInner() {
         connection.off(LiveTranscriptionEvents.Error, handleError)
       }
     }
-  }, [connection])
+  }, [connection, setInput])
 
   // Handle microphone data
   useEffect(() => {
@@ -187,91 +205,12 @@ function TemplatePageInner() {
     }
   }, [])
 
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || !templateQuery.data) return
+  const handleCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!input.trim()) return
 
-    const newMessage: Message = {
-      role: "user",
-      content: inputMessage,
-    }
-
-    setMessages((prev) => [...prev, newMessage])
-    setInputMessage("")
     setInterimTranscript("")
-
-    try {
-      // Get system messages from template
-      const systemMessages = Array.isArray(
-        templateQuery.data?.llm_kwargs?.messages,
-      )
-        ? templateQuery.data.llm_kwargs.messages.filter(
-            (msg: { role: string }) => msg.role === "system",
-          )
-        : []
-
-      if (ttsEnabled) {
-        // Use the audio-enabled endpoint
-        const result = await sendMessageWithAudioMutation.mutateAsync({
-          messages: [...messages, newMessage],
-          model: selectedModel || "anthropic/claude-3-haiku",
-          systemMessages,
-          inputVariables,
-          ttsEnabled: true,
-          voiceId: "yM93hbw8Qtvdma2wCnJG", // Ivanna voice
-        })
-
-        const assistantMessage: Message = {
-          role: "assistant",
-          content: result.content,
-        }
-
-        setMessages((prev) => [...prev, assistantMessage])
-
-        // Play audio if available
-        if (result.audio && audioRef.current) {
-          const audioBlob = new Blob(
-            [Uint8Array.from(atob(result.audio), (c) => c.charCodeAt(0))],
-            { type: "audio/mp3" },
-          )
-          const audioUrl = URL.createObjectURL(audioBlob)
-          audioRef.current.src = audioUrl
-          setIsPlayingAudio(true)
-          audioRef.current.play().catch((err) => {
-            console.error("Error playing audio:", err)
-            setIsPlayingAudio(false)
-          })
-        }
-      } else {
-        // Use the regular endpoint
-        const result = await sendMessageMutation.mutateAsync({
-          messages: [...messages, newMessage],
-          model: selectedModel || "anthropic/claude-3-haiku",
-          systemMessages,
-          inputVariables,
-        })
-
-        const assistantMessage: Message = {
-          role: "assistant",
-          content: result.content,
-        }
-
-        setMessages((prev) => [...prev, assistantMessage])
-      }
-    } catch (error) {
-      console.error("Error sending message:", error)
-      const errorMessage: Message = {
-        role: "assistant",
-        content: "Sorry, I encountered an error processing your message.",
-      }
-      setMessages((prev) => [...prev, errorMessage])
-    }
-  }
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault()
-      handleSendMessage()
-    }
+    handleSubmit(e)
   }
 
   if (!name || typeof name !== "string") {
@@ -423,9 +362,13 @@ function TemplatePageInner() {
                         onEnded={() => setIsPlayingAudio(false)}
                         className="hidden"
                       />
-                      <div className="flex gap-2">
+                      <form
+                        onSubmit={handleCustomSubmit}
+                        className="flex gap-2"
+                      >
                         <button
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.preventDefault()
                             console.log(
                               "Microphone button clicked, isRecording:",
                               isRecording,
@@ -473,29 +416,30 @@ function TemplatePageInner() {
                         </button>
                         <input
                           type="text"
-                          value={inputMessage}
-                          onChange={(e) => setInputMessage(e.target.value)}
-                          onKeyPress={handleKeyPress}
-                          placeholder="Type your message..."
-                          disabled={sendMessageMutation.isPending}
+                          value={input}
+                          onChange={handleInputChange}
+                          placeholder={
+                            selectedModel
+                              ? "Type your message..."
+                              : "Loading model..."
+                          }
+                          disabled={isLoading || !selectedModel}
                           className="flex-1 rounded bg-white/20 px-3 py-2 text-white placeholder-gray-400 disabled:opacity-50"
                         />
                         <button
-                          onClick={handleSendMessage}
+                          type="submit"
                           disabled={
-                            !inputMessage.trim() ||
-                            sendMessageMutation.isPending ||
-                            sendMessageWithAudioMutation.isPending
+                            !input.trim() || isLoading || !selectedModel
                           }
-                          type="button"
                           className="rounded bg-purple-600 px-4 py-2 font-medium transition-colors hover:bg-purple-700 disabled:opacity-50"
                         >
-                          {sendMessageMutation.isPending ||
-                          sendMessageWithAudioMutation.isPending
+                          {isLoading
                             ? "..."
-                            : "Send"}
+                            : selectedModel
+                              ? "Send"
+                              : "Loading..."}
                         </button>
-                      </div>
+                      </form>
                       <div className="mt-2 flex items-center gap-2">
                         <label className="flex cursor-pointer items-center gap-2">
                           <input

@@ -88,72 +88,6 @@ export const chatRouter = createTRPCRouter({
       }
     }),
 
-  getAvailableModels: publicProcedure.query(async () => {
-    // Return a curated list of popular models
-    return [
-      {
-        id: "anthropic/claude-3-haiku",
-        name: "Claude 3 Haiku",
-        provider: "Anthropic",
-        contextLength: 200000,
-      },
-      {
-        id: "anthropic/claude-3-sonnet",
-        name: "Claude 3 Sonnet",
-        provider: "Anthropic",
-        contextLength: 200000,
-      },
-      {
-        id: "anthropic/claude-3-opus",
-        name: "Claude 3 Opus",
-        provider: "Anthropic",
-        contextLength: 200000,
-      },
-      {
-        id: "openai/gpt-4o",
-        name: "GPT-4o",
-        provider: "OpenAI",
-        contextLength: 128000,
-      },
-      {
-        id: "openai/gpt-4o-mini",
-        name: "GPT-4o Mini",
-        provider: "OpenAI",
-        contextLength: 128000,
-      },
-      {
-        id: "openai/gpt-3.5-turbo",
-        name: "GPT-3.5 Turbo",
-        provider: "OpenAI",
-        contextLength: 16385,
-      },
-      {
-        id: "meta-llama/llama-3.1-8b-instruct",
-        name: "Llama 3.1 8B Instruct",
-        provider: "Meta",
-        contextLength: 131072,
-      },
-      {
-        id: "meta-llama/llama-3.1-70b-instruct",
-        name: "Llama 3.1 70B Instruct",
-        provider: "Meta",
-        contextLength: 131072,
-      },
-      {
-        id: "google/gemini-pro",
-        name: "Gemini Pro",
-        provider: "Google",
-        contextLength: 1048576,
-      },
-      {
-        id: "mistralai/mistral-7b-instruct",
-        name: "Mistral 7B Instruct",
-        provider: "Mistral AI",
-        contextLength: 32768,
-      },
-    ]
-  }),
-
   streamMessage: publicProcedure
     .input(
       z.object({
@@ -304,12 +238,19 @@ export const chatRouter = createTRPCRouter({
               )
               console.log("Using voice ID:", input.voiceId)
 
-              // Generate audio from the complete text
+              // Generate audio from the complete text with speed optimizations
               audioStream = await elevenlabs.textToSpeech.stream(
                 input.voiceId,
                 {
                   text: fullText,
-                  modelId: "eleven_multilingual_v2",
+                  modelId: "eleven_flash_v2_5", // Fastest model for low latency
+                  optimizeStreamingLatency: 4, // Max latency optimizations (best latency, may mispronounce numbers/dates)
+                  outputFormat: "mp3_22050_32", // Lower quality for faster processing
+                  voiceSettings: {
+                    speed: 1.1,
+                    stability: 0.2,
+                    similarityBoost: 0.75,
+                  },
                 },
               )
 
@@ -323,9 +264,14 @@ export const chatRouter = createTRPCRouter({
               }
               // Log additional error properties
               if (error && typeof error === "object") {
-                console.error("Error statusCode:", (error as any).statusCode)
-                console.error("Error body:", (error as any).body)
-                console.error("Error rawResponse:", (error as any).rawResponse)
+                const errorObj = error as {
+                  statusCode?: unknown
+                  body?: unknown
+                  rawResponse?: unknown
+                }
+                console.error("Error statusCode:", errorObj.statusCode)
+                console.error("Error body:", errorObj.body)
+                console.error("Error rawResponse:", errorObj.rawResponse)
               }
               // Continue without audio
               audioStream = null
@@ -419,7 +365,9 @@ export const chatRouter = createTRPCRouter({
 
         const audioStream = await elevenlabs.textToSpeech.stream(testVoiceId, {
           text: "Hello world",
-          modelId: "eleven_multilingual_v2",
+          modelId: "eleven_turbo_v2", // Fastest model for low latency
+          optimizeStreamingLatency: 4, // Max latency optimizations
+          outputFormat: "mp3_22050_32", // Lower quality for faster processing
         })
 
         console.log("Test successful, stream created")
