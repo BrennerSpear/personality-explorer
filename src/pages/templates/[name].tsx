@@ -138,11 +138,17 @@ function TemplatePageInner() {
       setInput((prev) => {
         const newMessage =
           prev + (prev ? " " : "") + speechCapture.finalTranscript
-        speechCapture.resetTranscript()
+        // speechCapture.resetTranscript()
         return newMessage
       })
     }
   }, [speechCapture.finalTranscript, setInput])
+
+  useEffect(() => {
+    if (speechCapture.finalTranscript) {
+      speechCapture.resetTranscript()
+    }
+  }, [speechCapture.finalTranscript, speechCapture])
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault()

@@ -1,5 +1,4 @@
 import { assign, createMachine } from "xstate"
-import { createBrowserInspector } from "@statelyai/inspect"
 
 interface SpeechCaptureContext {
   error?: string
