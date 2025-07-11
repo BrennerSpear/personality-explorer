@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider"
-import { createDataStreamResponse, streamText, StreamData } from "ai"
+import { createDataStreamResponse, streamText } from "ai"
 import { HumeClient } from "hume"
 import { env } from "~/env"
 
@@ -40,19 +40,42 @@ export default async function handler(req: Request) {
 
         let buf = ""
 
+        let sentenceId = 0 // at top of execute()
+
         // Fire‑and‑forget TTS for each chunk we decide to speak
-        const speak = async (chunk: string) => {
-          if (!chunk) return
-          const iter = await hume.tts.synthesizeJsonStreaming({
-            utterances: [{ text: chunk }],
-            stripHeaders: true,
-          })
-          for await (const { audio } of iter) {
-            const payload = {
-              data: audio,
-              mimeType: "audio/mpeg",
+        const speak = async (chunk: string, sid: number) => {
+          if (!chunk) {
+            console.log(`⚠️ [speak] Empty chunk for sid ${sid}`)
+            return
+          }
+          console.log(
+            `🎤 [speak] START - sid ${sid}: "${chunk}" (${chunk.length} chars)`,
+          )
+
+          try {
+            const iter = await hume.tts.synthesizeJsonStreaming({
+              utterances: [{ text: chunk }],
+              stripHeaders: true,
+            })
+            console.log(`🔄 [speak] Got TTS iterator for sid ${sid}`)
+            for await (const { audio, chunkIndex, isLastChunk } of iter) {
+              const payload = {
+                sid,
+                idx: chunkIndex,
+                isLastChunk,
+                data: audio,
+                mimeType: "audio/mpeg",
+              }
+              console.log(
+                `📤 [speak] Sending audio chunk - sid: ${sid}, idx: ${chunkIndex}, isLast: ${isLastChunk}, size: ${audio?.length || 0}`,
+              )
+              ds.write(`k:${JSON.stringify(payload)}\n`)
+              console.log(
+                `✅ [speak] COMPLETE - sid ${sid}, ${audio?.length || 0} bytes`,
+              )
             }
-            ds.write(`k:${JSON.stringify(payload)}\n`)
+          } catch (error) {
+            console.error(`❌ [speak] ERROR for sid ${sid}:`, error)
           }
         }
 
@@ -63,17 +86,27 @@ export default async function handler(req: Request) {
           maxTokens: 1000,
           onChunk({ chunk }) {
             // Buffer tokens for sentence‑level TTS
-            buf += chunk.type === "text-delta" ? chunk.textDelta : ""
-            if (/[.!?]\s$/.test(buf) || buf.length > 120) {
+            const textDelta = chunk.type === "text-delta" ? chunk.textDelta : ""
+            buf += textDelta
+            if (buf.length > 100) {
+              console.log(`📝 [onChunk] ${buf.length} chars)`)
+            }
+            // Trigger TTS on sentence end or long buffer
+            if (/[.!?](\s|$)/.test(buf) || buf.length > 120) {
               const speakNow = buf.trim()
+              console.log(`🎯 [onChunk] Triggering TTS for: "${speakNow}"`)
               buf = ""
-              // don't block streaming
-              speak(speakNow)
+              speak(speakNow, sentenceId++)
             }
           },
           onFinish() {
             // Flush leftovers
-            return speak(buf.trim())
+            console.log(
+              `🏁 [onFinish] Final buffer: "${buf.trim()}" (${buf.trim().length} chars)`,
+            )
+            if (buf.trim()) {
+              speak(buf.trim(), sentenceId++)
+            }
           },
         })
 

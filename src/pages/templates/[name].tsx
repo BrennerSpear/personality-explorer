@@ -1,24 +1,15 @@
-import { processDataStream, type DataStreamPart } from "@ai-sdk/ui-utils"
 import { useChat } from "@ai-sdk/react"
-import {
-  type LiveTranscriptionEvent,
-  LiveTranscriptionEvents,
-  SOCKET_STATES,
-} from "@deepgram/sdk"
+import { processDataStream } from "@ai-sdk/ui-utils"
 import * as HoverCard from "@radix-ui/react-hover-card"
 import Head from "next/head"
 import Link from "next/link"
 import { useRouter } from "next/router"
-import React, { useCallback, useEffect, useState } from "react"
-import {
-  DeepgramContextProvider,
-  useDeepgram,
-} from "~/context/DeepgramContextProvider"
-import {
-  MicrophoneContextProvider,
-  MicrophoneState,
-  useMicrophone,
-} from "~/context/MicrophoneContextProvider"
+import type React from "react"
+import { useEffect, useRef, useState } from "react"
+import { DeepgramContextProvider } from "~/context/DeepgramContextProvider"
+import { MicrophoneContextProvider } from "~/context/MicrophoneContextProvider"
+import { useSpeechCapture } from "~/hooks/useSpeechCapture"
+import { useTTSPlayback } from "~/hooks/useTTSPlayback"
 import { api } from "~/utils/api"
 
 function TemplatePageInner() {
@@ -31,30 +22,13 @@ function TemplatePageInner() {
     {},
   )
   const [showPromptLayerInfo, setShowPromptLayerInfo] = useState(false)
-  const [interimTranscript, setInterimTranscript] = useState("")
-  const [isRecording, setIsRecording] = useState(false)
-  const [transcriptionError, setTranscriptionError] = useState<string | null>(
-    null,
-  )
   const [ttsEnabled, setTtsEnabled] = useState(true)
 
-  const [audioQueue, setAudioQueue] = useState<string[]>([])
-  const audioRef = React.useRef<HTMLAudioElement>(null)
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
-  const {
-    connection,
-    connectToDeepgram,
-    disconnectFromDeepgram,
-    connectionState,
-  } = useDeepgram()
-  const {
-    microphone,
-    setupMicrophone,
-    startMicrophone,
-    stopMicrophone,
-    microphoneState,
-  } = useMicrophone()
+  // Use XState machines for complex state management
+  const speechCapture = useSpeechCapture()
+  const ttsPlayback = useTTSPlayback()
 
   const templateQuery = api.promptLayer.getTemplate.useQuery(
     {
@@ -74,40 +48,36 @@ function TemplatePageInner() {
       )
     : []
 
+  type FilePartWithMetadata = {
+    sid: number
+    idx: number
+    isLastChunk: boolean
+    data: string
+    mimeType: string
+  }
+
   const teeFetch: typeof fetch = async (input, init) => {
     const res = await fetch(input, init)
-    const clone = res.clone() // 1️⃣ feed clone to useChat
+    const clone = res.clone()
     if (!res.body) {
       throw new Error("No response body")
     }
     processDataStream({
-      stream: res.body, // 2️⃣ parse original for audio
+      stream: res.body,
       onFilePart: (f) => {
-        console.log("🔊 [TemplatePage] live file:", f)
-        const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))
-        const url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType }))
-        setAudioQueue((prev) => [...prev, url])
+        const { sid, idx, isLastChunk, data } = f as FilePartWithMetadata
+        console.log(
+          `📦 [onFilePart] sid: ${sid}, idx: ${idx}, isLast: ${isLastChunk}`,
+        )
+
+        if (sid == null || idx == null || !data) return
+
+        // Use TTS playback machine to handle audio chunks
+        ttsPlayback.addChunk({ sid, idx, isLastChunk, data })
       },
     })
     return clone
   }
-
-  const playNext = useCallback(() => {
-    if (isPlayingAudio || audioQueue.length === 0) return
-
-    const next = audioQueue[0]
-    setAudioQueue((q) => q.slice(1))
-
-    if (audioRef.current && next) {
-      audioRef.current.src = next
-      audioRef.current.play().catch(console.error)
-      setIsPlayingAudio(true)
-    }
-  }, [isPlayingAudio, audioQueue])
-
-  useEffect(() => {
-    playNext()
-  }, [audioQueue, isPlayingAudio, playNext])
 
   // Use AI SDK's useChat hook for streaming - only when we have a model
   const {
@@ -130,125 +100,59 @@ function TemplatePageInner() {
     onError: (error) => {
       console.error("Chat error:", error)
     },
+    onFinish: () => {
+      console.log("🏁 [useChat] Chat finished")
+    },
   })
 
+  // Handle audio playback from TTS machine
+  useEffect(() => {
+    if (!audioRef.current || !ttsPlayback.currentUrl) return
+
+    audioRef.current.src = ttsPlayback.currentUrl
+    audioRef.current.onloadedmetadata = () => {
+      console.log(
+        `📊 [audio] Duration: ${audioRef.current?.duration?.toFixed(2)}s`,
+      )
+    }
+
+    audioRef.current.onerror = (e) => {
+      console.error(`❌ [audio] Error:`, e)
+      ttsPlayback.audioEnded()
+    }
+
+    audioRef.current.play().catch(console.error)
+    console.log(`▶️ [audio] Started playing`)
+  }, [ttsPlayback.currentUrl])
+
   // Set default model from template data
-  React.useEffect(() => {
+  useEffect(() => {
     if (templateQuery.data?.llm_kwargs?.model && !selectedModel) {
       setSelectedModel(templateQuery.data.llm_kwargs.model as string)
     }
   }, [templateQuery.data, selectedModel])
 
-  // Set up microphone on mount
+  // Update chat input when speech capture produces final transcript
   useEffect(() => {
-    if (microphoneState === MicrophoneState.NotSetup) {
-      setupMicrophone()
-    }
-  }, [microphoneState])
-
-  // Connect to Deepgram when microphone is ready
-  useEffect(() => {
-    if (
-      microphoneState === MicrophoneState.Ready &&
-      connectionState === SOCKET_STATES.closed
-    ) {
-      connectToDeepgram({
-        model: "nova-3",
-        language: "en-US",
-        punctuate: true,
-        interim_results: true,
-        smart_format: true,
-        utterance_end_ms: 3000,
+    if (speechCapture.finalTranscript) {
+      setInput((prev) => {
+        const newMessage =
+          prev + (prev ? " " : "") + speechCapture.finalTranscript
+        speechCapture.resetTranscript()
+        return newMessage
       })
     }
-  }, [microphoneState, connectionState])
-
-  // Define stopRecording callback
-  const stopRecording = React.useCallback(() => {
-    stopMicrophone()
-    setIsRecording(false)
-  }, [stopMicrophone])
-
-  // Handle transcript events
-  useEffect(() => {
-    if (connection) {
-      const handleTranscript = (data: LiveTranscriptionEvent) => {
-        const transcript = data.channel?.alternatives?.[0]?.transcript
-
-        if (transcript) {
-          if (data.is_final) {
-            setInput((prev) => {
-              const newMessage = prev + (prev ? " " : "") + transcript
-              setInterimTranscript("")
-              return newMessage
-            })
-          } else {
-            setInterimTranscript(transcript)
-          }
-        }
-      }
-
-      const handleError = (error: LiveTranscriptionEvent) => {
-        console.error("Deepgram error:", error)
-        setTranscriptionError("Connection error occurred")
-        stopRecording()
-      }
-
-      connection.on(LiveTranscriptionEvents.Transcript, handleTranscript)
-      connection.on(LiveTranscriptionEvents.Error, handleError)
-
-      return () => {
-        connection.off(LiveTranscriptionEvents.Transcript, handleTranscript)
-        connection.off(LiveTranscriptionEvents.Error, handleError)
-      }
-    }
-  }, [connection, setInput])
-
-  // Handle microphone data
-  useEffect(() => {
-    if (microphone && connection && connectionState === SOCKET_STATES.open) {
-      const handleData = (event: BlobEvent) => {
-        if (event.data.size > 0 && connection.getReadyState() === 1) {
-          connection.send(event.data)
-        }
-      }
-
-      microphone.ondataavailable = handleData
-    }
-  }, [microphone, connection, connectionState])
-
-  const startRecording = () => {
-    try {
-      setTranscriptionError(null)
-
-      if (
-        microphoneState === "ready" &&
-        connectionState === SOCKET_STATES.open
-      ) {
-        startMicrophone()
-        setIsRecording(true)
-      } else {
-        setTranscriptionError("Microphone or connection not ready")
-      }
-    } catch (err) {
-      console.error("Error starting recording:", err)
-      setTranscriptionError("Failed to start recording")
-    }
-  }
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      stopRecording()
-      disconnectFromDeepgram()
-    }
-  }, [])
+  }, [speechCapture.finalTranscript, setInput])
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!input.trim()) return
 
-    setInterimTranscript("")
+    // Reset audio state for new chat
+    console.log("🔄 [handleCustomSubmit] Resetting audio state")
+    ttsPlayback.reset()
+    speechCapture.resetTranscript()
+
     handleSubmit(e)
   }
 
@@ -385,22 +289,16 @@ function TemplatePageInner() {
                       )}
                     </div>
                     <div className="space-y-2">
-                      {transcriptionError && (
+                      {speechCapture.error && (
                         <div className="rounded bg-red-500/20 px-3 py-1 text-red-300 text-sm">
-                          {transcriptionError}
+                          {speechCapture.error}
                         </div>
                       )}
-                      {interimTranscript && (
+                      {speechCapture.interimTranscript && (
                         <div className="rounded bg-gray-700/50 px-3 py-1 text-gray-400 text-sm italic">
-                          {interimTranscript}...
+                          {speechCapture.interimTranscript}...
                         </div>
                       )}
-                      {/* biome-ignore lint/a11y/useMediaCaption: TTS audio - text already displayed above */}
-                      <audio
-                        ref={audioRef}
-                        onEnded={() => setIsPlayingAudio(false)}
-                        className="hidden"
-                      />
                       <form
                         onSubmit={handleCustomSubmit}
                         className="flex gap-2"
@@ -410,25 +308,27 @@ function TemplatePageInner() {
                             e.preventDefault()
                             console.log(
                               "Microphone button clicked, isRecording:",
-                              isRecording,
+                              speechCapture.isRecording,
                             )
-                            if (isRecording) {
-                              stopRecording()
+                            if (speechCapture.isRecording) {
+                              speechCapture.stopRecording()
                             } else {
-                              startRecording()
+                              speechCapture.startRecording()
                             }
                           }}
                           type="button"
                           className={`rounded px-4 py-2 font-medium transition-colors ${
-                            isRecording
+                            speechCapture.isRecording
                               ? "bg-red-600 hover:bg-red-700"
                               : "bg-gray-600 hover:bg-gray-700"
                           }`}
                           aria-label={
-                            isRecording ? "Stop recording" : "Start recording"
+                            speechCapture.isRecording
+                              ? "Stop recording"
+                              : "Start recording"
                           }
                         >
-                          {isRecording ? (
+                          {speechCapture.isRecording ? (
                             <>
                               <svg
                                 className="h-5 w-5 animate-pulse"
@@ -491,7 +391,7 @@ function TemplatePageInner() {
                             Enable Text-to-Speech (Ivanna voice)
                           </span>
                         </label>
-                        {isPlayingAudio && (
+                        {ttsPlayback.isPlaying && (
                           <span className="text-purple-400 text-sm">
                             🔊 Playing audio...
                           </span>
@@ -499,7 +399,10 @@ function TemplatePageInner() {
                         {/* biome-ignore lint/a11y/useMediaCaption: TTS audio - text already displayed above */}
                         <audio
                           ref={audioRef}
-                          onEnded={() => setIsPlayingAudio(false)}
+                          onEnded={() => {
+                            console.log("🏁 [audioRef] Audio playback ended")
+                            ttsPlayback.audioEnded()
+                          }}
                           className="hidden"
                         />
                       </div>

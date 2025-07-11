@@ -27,12 +27,14 @@
     "@openrouter/ai-sdk-provider": "^0.7.2",
     "@prisma/client": "^6.5.0",
     "@radix-ui/react-hover-card": "^1.1.14",
+    "@statelyai/inspect": "^0.4.0",
     "@t3-oss/env-nextjs": "^0.12.0",
     "@tanstack/react-query": "^5.69.0",
     "@trpc/client": "^11.0.0",
     "@trpc/next": "^11.0.0",
     "@trpc/react-query": "^11.0.0",
     "@trpc/server": "^11.0.0",
+    "@xstate/react": "^6.0.0",
     "ai": "^4.3.17",
     "hume": "^0.11.4",
     "next": "^15.2.3",
@@ -40,6 +42,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "superjson": "^2.2.1",
+    "xstate": "^5.20.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {
