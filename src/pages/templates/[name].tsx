@@ -50,7 +50,7 @@ function TemplatePageInner() {
 
   type FilePartWithMetadata = {
     sid: number
-    idx: number
+    chunkIndex: number
     isLastChunk: boolean
     data: string
     mimeType: string
@@ -65,15 +65,15 @@ function TemplatePageInner() {
     processDataStream({
       stream: res.body,
       onFilePart: (f) => {
-        const { sid, idx, isLastChunk, data } = f as FilePartWithMetadata
+        const { sid, chunkIndex, isLastChunk, data } = f as FilePartWithMetadata
         console.log(
-          `📦 [onFilePart] sid: ${sid}, idx: ${idx}, isLast: ${isLastChunk}`,
+          `📦 [onFilePart] sid: ${sid}, chunkIndex: ${chunkIndex}, isLast: ${isLastChunk}`,
         )
 
-        if (sid == null || idx == null || !data) return
+        if (sid == null || chunkIndex == null || !data) return
 
         // Use TTS playback machine to handle audio chunks
-        ttsPlayback.addChunk({ sid, idx, isLastChunk, data })
+        ttsPlayback.addChunk({ sid, chunkIndex, isLastChunk, data })
       },
     })
     return clone

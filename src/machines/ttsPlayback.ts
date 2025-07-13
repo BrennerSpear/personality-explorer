@@ -2,7 +2,7 @@ import { assign, createMachine } from "xstate"
 
 interface BufferRecord {
   chunks: string[]
-  expectedChunks: number
+  isComplete: boolean
 }
 
 interface TTSPlaybackContext {
@@ -28,7 +28,7 @@ export const ttsPlaybackMachine = createMachine({
         {
           guard: ({ context }) => {
             const buffer = context.buffers.get(context.nextSid)
-            return !!(buffer && buffer.chunks.length >= buffer.expectedChunks)
+            return !!buffer?.isComplete
           },
           actions: "processNextSentence",
         },
@@ -78,20 +78,21 @@ export const ttsPlaybackMachine = createMachine({
       buffers: ({ context, event }) => {
         if (event.type !== "ADD_CHUNK") return context.buffers
 
-        const { sid, chunkIndex, isLastChunk, data } = event
+        const { sid, isLastChunk, data } = event
         const newBuffers = new Map(context.buffers)
 
         // Initialize buffer if needed
         if (!newBuffers.has(sid)) {
-          newBuffers.set(sid, { chunks: [], expectedChunks: 0 })
+          newBuffers.set(sid, { chunks: [], isComplete: false })
         }
 
         const buffer = newBuffers.get(sid)
         if (!buffer) return newBuffers
-        buffer.chunks[chunkIndex] = data
+
+        buffer.chunks.push(data)
 
         if (isLastChunk) {
-          buffer.expectedChunks = chunkIndex + 1
+          buffer.isComplete = true
         }
 
         return newBuffers
@@ -100,7 +101,7 @@ export const ttsPlaybackMachine = createMachine({
     processNextSentence: assign({
       queue: ({ context }) => {
         const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || buffer.chunks.length < buffer.expectedChunks) {
+        if (!buffer || !buffer.isComplete) {
           return context.queue
         }
 
@@ -128,14 +129,14 @@ export const ttsPlaybackMachine = createMachine({
       },
       nextSid: ({ context }) => {
         const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || buffer.chunks.length < buffer.expectedChunks) {
+        if (!buffer || !buffer.isComplete) {
           return context.nextSid
         }
         return context.nextSid + 1
       },
       buffers: ({ context }) => {
         const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || buffer.chunks.length < buffer.expectedChunks) {
+        if (!buffer || !buffer.isComplete) {
           return context.buffers
         }
         // Remove the processed sentence from buffers

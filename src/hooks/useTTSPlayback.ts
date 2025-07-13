@@ -13,14 +13,14 @@ export function useTTSPlayback() {
   const addChunk = useCallback(
     (chunk: {
       sid: number
-      idx: number
+      chunkIndex: number
       isLastChunk: boolean
       data: string
     }) => {
       send({
         type: "ADD_CHUNK",
         sid: chunk.sid,
-        idx: chunk.idx,
+        chunkIndex: chunk.chunkIndex,
         isLastChunk: chunk.isLastChunk,
         data: chunk.data,
       })
