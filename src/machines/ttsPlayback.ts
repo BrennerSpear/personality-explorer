@@ -78,7 +78,7 @@ export const ttsPlaybackMachine = createMachine({
       buffers: ({ context, event }) => {
         if (event.type !== "ADD_CHUNK") return context.buffers
 
-        const { sid, idx, isLastChunk, data } = event
+        const { sid, chunkIndex, isLastChunk, data } = event
         const newBuffers = new Map(context.buffers)
 
         // Initialize buffer if needed
@@ -88,10 +88,10 @@ export const ttsPlaybackMachine = createMachine({
 
         const buffer = newBuffers.get(sid)
         if (!buffer) return newBuffers
-        buffer.chunks[idx] = data
+        buffer.chunks[chunkIndex] = data
 
         if (isLastChunk) {
-          buffer.expectedChunks = idx + 1
+          buffer.expectedChunks = chunkIndex + 1
         }
 
         return newBuffers
