@@ -1,9 +1,14 @@
+import { createBrowserInspector } from "@statelyai/inspect"
 import { useMachine } from "@xstate/react"
 import { useCallback } from "react"
 import { ttsPlaybackMachine } from "~/machines/ttsPlayback"
 
+const inspector = createBrowserInspector()
+
 export function useTTSPlayback() {
-  const [state, send] = useMachine(ttsPlaybackMachine)
+  const [state, send] = useMachine(ttsPlaybackMachine, {
+    inspect: inspector.inspect,
+  })
 
   const addChunk = useCallback(
     (chunk: {

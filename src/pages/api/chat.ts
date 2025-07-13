@@ -39,11 +39,11 @@ export default async function handler(req: Request) {
         const hume = new HumeClient({ apiKey: env.HUME_API_KEY })
 
         let buf = ""
+        let sentenceId = 0
+        const pendingTTS = new Set<Promise<void>>() // Track pending TTS operations
 
-        let sentenceId = 0 // at top of execute()
-
-        // Fire‑and‑forget TTS for each chunk we decide to speak
-        const speak = async (chunk: string, sid: number) => {
+        // Modified speak function to return a promise and track completion
+        const speak = async (chunk: string, sid: number): Promise<void> => {
           if (!chunk) {
             console.log(`⚠️ [speak] Empty chunk for sid ${sid}`)
             return
@@ -84,7 +84,7 @@ export default async function handler(req: Request) {
           model: aiModel,
           messages: processedMessages,
           maxTokens: 1000,
-          onChunk({ chunk }) {
+          async onChunk({ chunk }) {
             // Buffer tokens for sentence‑level TTS
             const textDelta = chunk.type === "text-delta" ? chunk.textDelta : ""
             buf += textDelta
@@ -96,22 +96,37 @@ export default async function handler(req: Request) {
               const speakNow = buf.trim()
               console.log(`🎯 [onChunk] Triggering TTS for: "${speakNow}"`)
               buf = ""
-              speak(speakNow, sentenceId++)
+
+              const ttsPromise = speak(speakNow, sentenceId++)
+              pendingTTS.add(ttsPromise)
             }
           },
-          onFinish() {
+          async onFinish() {
             // Flush leftovers
             console.log(
               `🏁 [onFinish] Final buffer: "${buf.trim()}" (${buf.trim().length} chars)`,
             )
             if (buf.trim()) {
-              speak(buf.trim(), sentenceId++)
+              const ttsPromise = speak(buf.trim(), sentenceId++)
+              pendingTTS.add(ttsPromise)
             }
+            console.log(
+              `⏳ [onFinish] Waiting for ${pendingTTS.size} pending TTS operations to complete...`,
+            )
+            await Promise.all(pendingTTS)
+            console.log(`✅ [onFinish] All TTS operations completed`)
           },
         })
 
         // Let AI‑SDK handle the normal text parts
         result.mergeIntoDataStream(ds)
+
+        // Wait for all pending TTS operations to complete before finishing
+        console.log(
+          `⏳ [execute] Waiting for ${pendingTTS.size} pending TTS operations to complete...`,
+        )
+        await Promise.all(pendingTTS)
+        console.log(`✅ [execute] All TTS operations completed`)
       },
     })
   } catch (error) {

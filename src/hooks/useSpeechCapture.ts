@@ -3,7 +3,6 @@ import {
   LiveTranscriptionEvents,
   SOCKET_STATES,
 } from "@deepgram/sdk"
-import { createBrowserInspector } from "@statelyai/inspect"
 import { useMachine } from "@xstate/react"
 import { useCallback, useEffect, useRef } from "react"
 import { useDeepgram } from "~/context/DeepgramContextProvider"
@@ -13,11 +12,11 @@ import {
 } from "~/context/MicrophoneContextProvider"
 import { speechCaptureMachine } from "~/machines/speechCapture"
 
-const inspector = createBrowserInspector()
+// const inspector = createBrowserInspector()
 
 export function useSpeechCapture() {
   const [state, send] = useMachine(speechCaptureMachine, {
-    inspect: inspector.inspect,
+    // inspect: inspector.inspect,
   })
   const prevState = useRef(state.value)
 
