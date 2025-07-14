@@ -17,6 +17,7 @@ export const env = createEnv({
     DEEPGRAM_PROJECT_ID: z.string().optional(),
     ELEVEN_LABS_API_KEY: z.string(),
     HUME_API_KEY: z.string(),
+    COMET_API_KEY: z.string(),
   },
 
   /**
@@ -41,6 +42,7 @@ export const env = createEnv({
     DEEPGRAM_PROJECT_ID: process.env.DEEPGRAM_PROJECT_ID,
     ELEVEN_LABS_API_KEY: process.env.ELEVEN_LABS_API_KEY,
     HUME_API_KEY: process.env.HUME_API_KEY,
+    COMET_API_KEY: process.env.COMET_API_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
