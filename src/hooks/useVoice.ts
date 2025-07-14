@@ -52,7 +52,9 @@ export default function useVoice(): UseVoiceReturn {
         setIsRecording(false)
 
         // Stop all audio tracks to release microphone
-        stream.getTracks().forEach((track) => track.stop())
+        for (const track of stream.getTracks()) {
+          track.stop()
+        }
 
         const blob = new Blob(chunks, { type: recorder.mimeType })
 
