@@ -41,7 +41,7 @@ const DeepgramContextProvider: React.FC<DeepgramContextProviderProps> = ({
   )
 
   const getToken = async () => {
-    const response = await fetch("/api/authenticate", {
+    const response = await fetch("/api/deepgram", {
       method: "POST",
     })
     if (!response.ok) {
