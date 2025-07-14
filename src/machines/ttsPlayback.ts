@@ -24,26 +24,9 @@ export const ttsPlaybackMachine = createMachine({
   types: {},
   states: {
     idle: {
-      always: [
-        {
-          guard: ({ context }) => {
-            const buffer = context.buffers.get(context.nextSid)
-            return !!buffer?.isComplete
-          },
-          actions: "processNextSentence",
-        },
-        {
-          guard: ({ context }) => context.queue.length > 0,
-          target: "speaking",
-          actions: assign({
-            currentUrl: ({ context }) => context.queue[0],
-            queue: ({ context }) => context.queue.slice(1),
-          }),
-        },
-      ],
       on: {
         ADD_CHUNK: {
-          actions: "bufferChunk",
+          actions: ["bufferChunk", "processNextSentence"],
         },
       },
     },
@@ -51,12 +34,15 @@ export const ttsPlaybackMachine = createMachine({
       on: {
         AUDIO_ENDED: {
           target: "idle",
-          actions: assign({
-            currentUrl: undefined,
-          }),
+          actions: [
+            assign({
+              currentUrl: undefined,
+            }),
+            "processNextSentence",
+          ],
         },
         ADD_CHUNK: {
-          actions: "bufferChunk",
+          actions: ["bufferChunk", "processNextSentence"],
         },
       },
     },
@@ -98,19 +84,21 @@ export const ttsPlaybackMachine = createMachine({
         return newBuffers
       },
     }),
-    processNextSentence: assign({
-      queue: ({ context }) => {
-        const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || !buffer.isComplete) {
-          return context.queue
-        }
+    processNextSentence: assign(({ context }) => {
+      let nextSid = context.nextSid
+      const newQueue = [...context.queue]
+      const newBuffers = new Map<number, BufferRecord>(context.buffers)
+
+      while (true) {
+        const buffer = newBuffers.get(nextSid)
+        if (!buffer || !buffer.isComplete) break
 
         // Combine chunks into blob URL
-        const binaryChunks = buffer.chunks.map((chunk) =>
+        const binaryChunks = buffer.chunks.map((chunk: string) =>
           Uint8Array.from(atob(chunk), (c) => c.charCodeAt(0)),
         )
         const totalLength = binaryChunks.reduce(
-          (sum, chunk) => sum + chunk.length,
+          (sum: number, chunk: Uint8Array) => sum + chunk.length,
           0,
         )
         const combinedBytes = new Uint8Array(totalLength)
@@ -125,25 +113,16 @@ export const ttsPlaybackMachine = createMachine({
           new Blob([combinedBytes], { type: "audio/mp3" }),
         )
 
-        return [...context.queue, url]
-      },
-      nextSid: ({ context }) => {
-        const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || !buffer.isComplete) {
-          return context.nextSid
-        }
-        return context.nextSid + 1
-      },
-      buffers: ({ context }) => {
-        const buffer = context.buffers.get(context.nextSid)
-        if (!buffer || !buffer.isComplete) {
-          return context.buffers
-        }
-        // Remove the processed sentence from buffers
-        const newBuffers = new Map(context.buffers)
-        newBuffers.delete(context.nextSid)
-        return newBuffers
-      },
+        newQueue.push(url)
+        newBuffers.delete(nextSid)
+        nextSid++
+      }
+
+      return {
+        queue: newQueue,
+        nextSid,
+        buffers: newBuffers,
+      }
     }),
   },
 })
