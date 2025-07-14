@@ -183,3 +183,65 @@ Current schema includes:
 - research the docs to understand the canonical way to use the package
 
 ## Architecture Considerations
+
+## Git Workflow - Merging PRs from Worktree Branches
+
+When working with git worktrees and merging PRs, follow these steps:
+
+### 0. Creating a New Worktree
+
+When creating a new worktree for a feature branch:
+
+```bash
+# From the main git directory
+git worktree add -b claude/<feature-name> ../<feature-name> main
+
+# Copy the .env file from main directory to the new worktree
+cp .env ../<feature-name>/.env
+```
+
+**Important:** The `.env` file is not tracked in git for security reasons, so you must manually copy it to each new worktree.
+
+### 1. Merging a PR
+
+**From the main git directory:**
+```bash
+# View the PR details
+gh pr view <PR_NUMBER>
+
+# Merge with squash (creates single commit)
+gh pr merge <PR_NUMBER> --squash --delete-branch
+```
+
+This creates a single clean commit on main containing all changes from the PR, maintaining a linear history without merge commits.
+
+**Important:** Always use `gh pr merge` instead of manually merging and pushing. This ensures:
+- The PR is properly closed
+- The merge is recorded in GitHub's history
+- Branch protection rules are respected
+- CI/CD checks are verified
+
+### 2. Cleaning Up Worktree After Merge
+
+After the PR is merged, clean up the local worktree:
+
+```bash
+# From the main git directory
+cd /path/to/main/git/directory
+
+# Remove the worktree
+git worktree remove <worktree-name>
+
+# Delete the local branch (if not already deleted by gh pr merge)
+git branch -d claude/<feature-name>
+
+# Verify cleanup
+git worktree list  # Should not show the removed worktree
+git branch         # Should not show the deleted branch
+```
+
+### 3. Common Mistakes to Avoid
+
+- **Don't** merge locally and push directly to main - this bypasses the PR
+- **Don't** use `git merge` or `git rebase` locally for PR branches
+- **Don't** forget to clean up worktrees after merging
