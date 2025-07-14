@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
 interface UseVoiceReturn {
-  chat: (templateName?: string) => Promise<void>
+  chat: () => Promise<void>
   isRecording: boolean
   isPlaying: boolean
 }
@@ -23,7 +23,7 @@ export default function useVoice(): UseVoiceReturn {
     }
   }, [])
 
-  const chat = async (templateName?: string) => {
+  const chat = async () => {
     if (isRecording) return
 
     try {
@@ -58,12 +58,9 @@ export default function useVoice(): UseVoiceReturn {
 
         const blob = new Blob(chunks, { type: recorder.mimeType })
 
-        // Create FormData to send both audio and template name
+        // Create FormData to send audio
         const formData = new FormData()
         formData.append("audio", blob)
-        if (templateName) {
-          formData.append("templateName", templateName)
-        }
 
         // Send to API
         const response = await fetch("/api/voice", {

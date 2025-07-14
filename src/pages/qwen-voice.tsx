@@ -1,21 +1,14 @@
 import type { NextPage } from "next"
 import Head from "next/head"
 import Link from "next/link"
-import { useState } from "react"
 import useVoice from "~/hooks/useVoice"
-import { api } from "~/utils/api"
 
 const QwenVoicePage: NextPage = () => {
   const { chat, isRecording, isPlaying } = useVoice()
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("")
-
-  // Fetch templates from PromptLayer
-  const { data: templates, isLoading } =
-    api.promptLayer.getAllTemplates.useQuery()
 
   const handleVoiceChat = () => {
     if (isRecording || isPlaying) return
-    void chat(selectedTemplate || undefined)
+    void chat()
   }
 
   const getButtonText = () => {
@@ -60,39 +53,10 @@ const QwenVoicePage: NextPage = () => {
               <span className="text-primary-500">Qwen</span> Voice Chat
             </h1>
             <p className="text-text-secondary text-xl">
-              Test PromptLayer system prompts with Qwen2.5-Omni speech-to-speech
+              Test Qwen2.5-Omni speech-to-speech functionality
             </p>
           </div>
 
-          {/* Template Selection */}
-          <div className="w-full max-w-2xl">
-            <label
-              htmlFor="template-select"
-              className="mb-2 block font-medium text-text-primary"
-            >
-              Select System Prompt Template (Optional):
-            </label>
-            {isLoading ? (
-              <div className="text-text-muted">Loading templates...</div>
-            ) : (
-              <select
-                id="template-select"
-                value={selectedTemplate}
-                onChange={(e) => setSelectedTemplate(e.target.value)}
-                className="w-full rounded-lg border border-border-default bg-bg-surface px-4 py-2 text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="">Default: Cheerful companion</option>
-                {templates?.map((template) => (
-                  <option
-                    key={template.prompt_name}
-                    value={template.prompt_name}
-                  >
-                    {template.prompt_name} - v{template.version}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
 
           {/* Voice Chat Interface */}
           <div className="flex flex-col items-center gap-6">
@@ -110,8 +74,7 @@ const QwenVoicePage: NextPage = () => {
                 Click and hold the button to record your voice message.
               </p>
               <p className="text-sm">
-                Qwen2.5-Omni will respond with synthesized speech based on the
-                selected system prompt.
+                Qwen2.5-Omni will respond with synthesized speech.
               </p>
             </div>
           </div>
@@ -136,18 +99,6 @@ const QwenVoicePage: NextPage = () => {
             </div>
           </div>
 
-          {/* Selected Template Info */}
-          {selectedTemplate && (
-            <div className="w-full max-w-2xl rounded-lg border border-border-default bg-bg-surface p-4">
-              <h3 className="mb-2 font-medium text-text-primary">
-                Selected Template:
-              </h3>
-              <p className="text-text-secondary">{selectedTemplate}</p>
-              <p className="mt-1 text-sm text-text-muted">
-                This system prompt will be used for the voice conversation.
-              </p>
-            </div>
-          )}
         </div>
       </main>
     </>
