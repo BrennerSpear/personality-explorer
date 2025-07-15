@@ -52,7 +52,6 @@ const QwenVoicePage: NextPage = () => {
             </p>
           </div>
 
-
           {/* Voice Chat Interface */}
           <div className="flex flex-col items-center gap-6">
             <button
@@ -96,12 +95,15 @@ const QwenVoicePage: NextPage = () => {
 
           {/* Transcript Display */}
           {transcript && (
-            <div className="max-w-2xl mt-8 p-6 bg-bg-secondary rounded-lg border border-border-default">
-              <h3 className="text-text-primary font-semibold mb-3">Transcript</h3>
-              <p className="text-text-secondary whitespace-pre-wrap">{transcript}</p>
+            <div className="mt-8 max-w-2xl rounded-lg border border-border-default bg-bg-secondary p-6">
+              <h3 className="mb-3 font-semibold text-text-primary">
+                Transcript
+              </h3>
+              <p className="whitespace-pre-wrap text-text-secondary">
+                {transcript}
+              </p>
             </div>
           )}
-
         </div>
       </main>
     </>

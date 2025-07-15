@@ -1,8 +1,8 @@
-import type { NextApiRequest, NextApiResponse } from "next"
-import formidable, { type File } from "formidable"
-import { env } from "~/env"
-import OpenAI from "openai"
 import fs from "node:fs"
+import formidable from "formidable"
+import type { NextApiRequest, NextApiResponse } from "next"
+import OpenAI from "openai"
+import { env } from "~/env"
 
 export const config = {
   api: {
@@ -10,7 +10,7 @@ export const config = {
   },
 }
 
-const COMET_BASE = "https://api.cometapi.com/v1"
+const _COMET_BASE = "https://api.cometapi.com/v1"
 const DASHSCOPE_BASE = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 // const COMET_BASE = "https://api.cometapi.com/v1/chat/completions"
 const SYSTEM_PROMPT = ""
@@ -63,7 +63,7 @@ export default async function handler(
 
     console.log("audioBase64", audioBase64.length)
 
-    const systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
+    const _systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
 
     // const stream = await client.chat.completions.create({
     //   model: "qwen2.5-omni-7b",
@@ -108,9 +108,9 @@ export default async function handler(
     res.setHeader("Cache-Control", "no-cache")
     res.setHeader("Connection", "keep-alive")
     for await (const chunk of stream) {
-      const transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
-      const audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
-      console.log("chunk:", transcript, audioData)
+      // const transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
+      // const audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
+      // console.log("chunk:", transcript, audioData)
       res.write(`data: ${JSON.stringify(chunk)}\n\n`)
     }
     res.end()
