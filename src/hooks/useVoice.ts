@@ -5,13 +5,17 @@ interface UseVoiceReturn {
   toggleRecording: () => void
   isRecording: boolean
   isPlaying: boolean
+  transcript: string
 }
 
 export default function useVoice(): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
+  const audioQueueRef = useRef<AudioBuffer[]>([])
+  const isPlayingAudioRef = useRef<boolean>(false)
   const [isRecording, setIsRecording] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [transcript, setTranscript] = useState("")
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -104,6 +108,9 @@ export default function useVoice(): UseVoiceReturn {
         const decoder = new TextDecoder()
 
         setIsPlaying(true)
+        setTranscript("")
+        audioQueueRef.current = []
+        isPlayingAudioRef.current = false
 
         while (true) {
           const { value, done } = await reader.read()
@@ -120,8 +127,21 @@ export default function useVoice(): UseVoiceReturn {
 
             try {
               const data = JSON.parse(line.slice(5))
-              if (data.audio) {
-                await playAudio(data.audio)
+              const choice = data.choices?.[0]
+              if (choice?.delta?.audio) {
+                // Handle transcript
+                if (choice.delta.audio.transcript) {
+                  setTranscript(prev => prev + choice.delta.audio.transcript)
+                }
+                // Handle audio data
+                if (choice.delta.audio.data) {
+                  console.log("Received audio chunk, length:", choice.delta.audio.data.length)
+                  try {
+                    await playAudioChunk(choice.delta.audio.data)
+                  } catch (error) {
+                    console.warn("Could not play audio chunk:", error)
+                  }
+                }
               }
             } catch (error) {
               console.error("Error parsing chunk:", error)
@@ -129,6 +149,8 @@ export default function useVoice(): UseVoiceReturn {
           }
         }
 
+        // Wait for all audio to finish playing
+        await waitForAudioQueueToFinish()
         setIsPlaying(false)
       }
 
@@ -210,6 +232,9 @@ export default function useVoice(): UseVoiceReturn {
         const decoder = new TextDecoder()
 
         setIsPlaying(true)
+        setTranscript("")
+        audioQueueRef.current = []
+        isPlayingAudioRef.current = false
 
         while (true) {
           const { value, done } = await reader.read()
@@ -226,8 +251,21 @@ export default function useVoice(): UseVoiceReturn {
 
             try {
               const data = JSON.parse(line.slice(5))
-              if (data.audio) {
-                await playAudio(data.audio)
+              const choice = data.choices?.[0]
+              if (choice?.delta?.audio) {
+                // Handle transcript
+                if (choice.delta.audio.transcript) {
+                  setTranscript(prev => prev + choice.delta.audio.transcript)
+                }
+                // Handle audio data
+                if (choice.delta.audio.data) {
+                  console.log("Received audio chunk, length:", choice.delta.audio.data.length)
+                  try {
+                    await playAudioChunk(choice.delta.audio.data)
+                  } catch (error) {
+                    console.warn("Could not play audio chunk:", error)
+                  }
+                }
               }
             } catch (error) {
               console.error("Error parsing chunk:", error)
@@ -235,6 +273,8 @@ export default function useVoice(): UseVoiceReturn {
           }
         }
 
+        // Wait for all audio to finish playing
+        await waitForAudioQueueToFinish()
         setIsPlaying(false)
       }
     } catch (error) {
@@ -307,28 +347,106 @@ export default function useVoice(): UseVoiceReturn {
     return buffer
   }
 
-  const playAudio = async (base64Audio: string) => {
+  const processAccumulatedAudio = async () => {
+    if (audioChunksRef.current.length === 0) return
+    
+    try {
+      // Combine all accumulated chunks
+      const combinedBase64 = audioChunksRef.current.join('')
+      console.log("Processing combined audio, total length:", combinedBase64.length)
+      
+      // Clear the chunks
+      audioChunksRef.current = []
+      
+      // Try to play the combined audio
+      await playAudio(combinedBase64)
+    } catch (error) {
+      console.error("Error processing accumulated audio:", error)
+    }
+  }
+
+  const waitForAudioQueueToFinish = async () => {
+    return new Promise<void>((resolve) => {
+      const checkQueue = () => {
+        if (audioQueueRef.current.length === 0 && !isPlayingAudioRef.current) {
+          resolve()
+        } else {
+          setTimeout(checkQueue, 100)
+        }
+      }
+      checkQueue()
+    })
+  }
+
+  const playAudioChunk = async (base64Audio: string) => {
     if (!audioContextRef.current) return
 
     try {
-      const audioData = atob(base64Audio)
-      const audioArray = new Uint8Array(audioData.length)
-
-      for (let i = 0; i < audioData.length; i++) {
-        audioArray[i] = audioData.charCodeAt(i)
+      // Decode base64 to binary data (browser-compatible)
+      const binaryString = atob(base64Audio)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
       }
+      
+      // Convert to Web Audio API format
+      // Based on the example: 24kHz sample rate, 1 channel, 16-bit signed PCM
+      const sampleRate = 24000
+      const numChannels = 1
+      const bytesPerSample = 2
+      const numSamples = bytes.length / bytesPerSample
 
-      const audioBuffer = await audioContextRef.current.decodeAudioData(
-        audioArray.buffer,
+      // Create an AudioBuffer for the PCM data
+      const audioBuffer = audioContextRef.current.createBuffer(
+        numChannels,
+        numSamples,
+        sampleRate
       )
 
-      const source = audioContextRef.current.createBufferSource()
-      source.buffer = audioBuffer
-      source.connect(audioContextRef.current.destination)
-      source.start()
+      // Convert 16-bit signed PCM to float32 samples
+      const channelData = audioBuffer.getChannelData(0)
+      const dataView = new DataView(bytes.buffer)
+      
+      for (let i = 0; i < numSamples; i++) {
+        const byteIndex = i * 2
+        if (byteIndex + 1 < bytes.length) {
+          // Read 16-bit signed integer (little-endian)
+          const sample = dataView.getInt16(byteIndex, true)
+          // Convert from signed 16-bit (-32768 to 32767) to float (-1 to 1)
+          channelData[i] = sample / 32768
+        }
+      }
+
+      // Add to queue and try to play
+      audioQueueRef.current.push(audioBuffer)
+      playNextInQueue()
     } catch (error) {
-      console.error("Error playing audio:", error)
+      console.error("Error playing PCM audio chunk:", error)
     }
+  }
+
+  const playNextInQueue = () => {
+    if (!audioContextRef.current || isPlayingAudioRef.current || audioQueueRef.current.length === 0) {
+      return
+    }
+
+    const audioBuffer = audioQueueRef.current.shift()
+    if (!audioBuffer) return
+
+    isPlayingAudioRef.current = true
+    console.log(`Playing audio chunk, ${audioQueueRef.current.length} remaining in queue`)
+
+    const source = audioContextRef.current.createBufferSource()
+    source.buffer = audioBuffer
+    source.connect(audioContextRef.current.destination)
+    
+    source.onended = () => {
+      isPlayingAudioRef.current = false
+      // Play next chunk in queue
+      playNextInQueue()
+    }
+    
+    source.start(0)
   }
 
   return {
@@ -336,5 +454,6 @@ export default function useVoice(): UseVoiceReturn {
     toggleRecording,
     isRecording,
     isPlaying,
+    transcript,
   }
 }

@@ -4,7 +4,7 @@ import Link from "next/link"
 import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
-  const { toggleRecording, isRecording, isPlaying } = useVoice()
+  const { toggleRecording, isRecording, isPlaying, transcript } = useVoice()
 
   const getButtonText = () => {
     if (isRecording) return "Stop Recording"
@@ -93,6 +93,14 @@ const QwenVoicePage: NextPage = () => {
               Playing
             </div>
           </div>
+
+          {/* Transcript Display */}
+          {transcript && (
+            <div className="max-w-2xl mt-8 p-6 bg-bg-secondary rounded-lg border border-border-default">
+              <h3 className="text-text-primary font-semibold mb-3">Transcript</h3>
+              <p className="text-text-secondary whitespace-pre-wrap">{transcript}</p>
+            </div>
+          )}
 
         </div>
       </main>
