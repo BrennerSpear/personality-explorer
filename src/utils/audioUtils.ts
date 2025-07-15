@@ -128,11 +128,11 @@ export function decodeAudioChunk(
  */
 export function waitForAudioQueueToFinish(
   audioQueue: AudioBuffer[],
-  isPlaying: boolean,
+  isPlayingGetter: () => boolean,
 ): Promise<void> {
   return new Promise<void>((resolve) => {
     const checkQueue = () => {
-      if (audioQueue.length === 0 && !isPlaying) {
+      if (audioQueue.length === 0 && !isPlayingGetter()) {
         resolve()
       } else {
         setTimeout(checkQueue, 100)

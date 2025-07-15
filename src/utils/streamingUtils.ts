@@ -5,6 +5,7 @@
 interface StreamingCallbacks {
   onTranscriptChunk: (transcript: string) => void
   onAudioChunk: (audioData: string) => Promise<void>
+  onStreamComplete?: () => void
 }
 
 /**
@@ -38,6 +39,14 @@ export async function processStreamingResponse(
       try {
         const data = JSON.parse(line.slice(5))
         const choice = data.choices?.[0]
+
+        // Check if stream is complete (finish_reason or usage present)
+        if (data.usage || choice?.finish_reason) {
+          console.log("Stream complete, usage:", data.usage)
+          callbacks.onStreamComplete?.()
+          continue
+        }
+
         if (choice?.delta?.audio) {
           // Handle transcript
           if (choice.delta.audio.transcript) {

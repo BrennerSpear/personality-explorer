@@ -103,19 +103,33 @@ export default function useVoice(): UseVoiceReturn {
         audioQueueRef.current = []
         isPlayingAudioRef.current = false
 
+        let streamComplete = false
+
         // Process streaming response
         await processStreamingResponse(response, {
           onTranscriptChunk: (transcript) => {
             setTranscript((prev) => prev + transcript)
           },
           onAudioChunk: playAudioChunk,
+          onStreamComplete: () => {
+            streamComplete = true
+            console.log("Stream complete, waiting for audio to finish")
+          },
         })
 
         // Wait for all audio to finish playing
+        console.log("Waiting for audio queue to finish...")
         await waitForAudioQueueToFinish(
           audioQueueRef.current,
-          isPlayingAudioRef.current,
+          () => isPlayingAudioRef.current,
         )
+        console.log("Audio queue finished, setting isPlaying to false")
+
+        // Ensure we received the stream complete signal
+        if (!streamComplete) {
+          console.warn("Stream ended without completion signal")
+        }
+
         setIsPlaying(false)
       }
 
@@ -161,6 +175,9 @@ export default function useVoice(): UseVoiceReturn {
 
     source.onended = () => {
       isPlayingAudioRef.current = false
+      console.log(
+        `Audio chunk ended, queue length: ${audioQueueRef.current.length}`,
+      )
       // Play next chunk in queue
       playNextInQueue()
     }
