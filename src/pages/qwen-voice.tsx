@@ -4,17 +4,12 @@ import Link from "next/link"
 import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
-  const { chat, isRecording, isPlaying } = useVoice()
-
-  const handleVoiceChat = () => {
-    if (isRecording || isPlaying) return
-    void chat()
-  }
+  const { toggleRecording, isRecording, isPlaying } = useVoice()
 
   const getButtonText = () => {
-    if (isRecording) return "Recording..."
+    if (isRecording) return "Stop Recording"
     if (isPlaying) return "Playing Response..."
-    return "Hold to Talk"
+    return "Start Recording"
   }
 
   const getButtonClass = () => {
@@ -62,8 +57,8 @@ const QwenVoicePage: NextPage = () => {
           <div className="flex flex-col items-center gap-6">
             <button
               type="button"
-              onMouseDown={handleVoiceChat}
-              disabled={isRecording || isPlaying}
+              onClick={toggleRecording}
+              disabled={isPlaying}
               className={getButtonClass()}
             >
               {getButtonText()}
@@ -71,7 +66,7 @@ const QwenVoicePage: NextPage = () => {
 
             <div className="max-w-md text-center text-text-muted">
               <p className="mb-2">
-                Click and hold the button to record your voice message.
+                Click the button to start recording, click again to stop.
               </p>
               <p className="text-sm">
                 Qwen2.5-Omni will respond with synthesized speech.

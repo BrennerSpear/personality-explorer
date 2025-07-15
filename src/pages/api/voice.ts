@@ -1,81 +1,119 @@
-import { type NextRequest, NextResponse } from "next/server"
-import OpenAI from "openai"
+import type { NextApiRequest, NextApiResponse } from "next"
+import formidable, { type File } from "formidable"
 import { env } from "~/env"
+import OpenAI from "openai"
+import fs from "node:fs"
 
-export const runtime = "edge"
-export const dynamic = "force-dynamic"
+export const config = {
+  api: {
+    bodyParser: false, // Disables Next.js's default body parser
+  },
+}
 
 const COMET_BASE = "https://api.cometapi.com/v1"
-
-// TODO: Replace this empty string with your desired system prompt
+const DASHSCOPE_BASE = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+// const COMET_BASE = "https://api.cometapi.com/v1/chat/completions"
 const SYSTEM_PROMPT = ""
 
-// CometAPI extensions for Qwen2.5-Omni audio support
-interface CometAudioMessage {
-  role: "user"
-  content: "audio"
-  audio: number[]
-}
-
-interface CometChatCompletionCreateParams {
-  model: string
-  mode: "audio"
-  stream: boolean
-  messages: Array<
-    | { role: "system"; content: string }
-    | CometAudioMessage
-  >
-}
-
-// Type for the streaming response from CometAPI
-interface CometStreamResponse extends ReadableStream<Uint8Array> {
-  // CometAPI returns a ReadableStream for audio streaming
-}
-
 const client = new OpenAI({
-  apiKey: env.COMET_API_KEY,
-  baseURL: COMET_BASE,
+  apiKey: env.DASHSCOPE_API_KEY,
+  baseURL: DASHSCOPE_BASE,
 })
 
-export default async function handler(req: NextRequest) {
+function parseForm(
+  req: NextApiRequest,
+): Promise<{ fields: formidable.Fields; files: formidable.Files }> {
+  const form = formidable()
+  return new Promise((resolve, reject) => {
+    form.parse(req, (err, fields, files) => {
+      if (err) reject(err)
+      else resolve({ fields, files })
+    })
+  })
+}
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+) {
   if (req.method !== "POST") {
-    return new NextResponse("Method not allowed", { status: 405 })
+    res.status(405).send("Method not allowed")
+    return
   }
 
   try {
-    const formData = await req.formData()
-    const audio = formData.get("audio") as File
+    const { files } = await parseForm(req)
+    const audioFiles = Array.isArray(files.audio)
+      ? files.audio
+      : files.audio
+        ? [files.audio]
+        : []
+    if (audioFiles.length === 0) {
+      res.status(400).send("No audio file provided")
+      return
+    }
+
+    // Concatenate all audio buffers
+    const audioBuffers = await Promise.all(
+      audioFiles.map((file) => fs.promises.readFile(file.filepath)),
+    )
+    const combinedAudioBuffer = Buffer.concat(audioBuffers)
+
+    const audioBase64 = combinedAudioBuffer.toString("base64")
+
+    console.log("audioBase64", audioBase64.length)
 
     const systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
 
-    const audioBuffer = await audio.arrayBuffer()
+    // const stream = await client.chat.completions.create({
+    //   model: "qwen2.5-omni-7b",
+    //   stream: true,
+    //   stream_options: {
+    //     include_usage: true,
+    //   },
+    //   modalities: ["audio", "text"],
+    //   audio: {
+    //     format: "wav",
+    //     voice: "Cherry",
+    //   },
+    //   messages: [
+    //     { role: "system", content: systemPrompt },
+    //     {
+    //       role: "user",
+    //       content: [
+    //         {
+    //           type: "input_audio",
+    //           input_audio: {
+    //             data: audioBase64,
+    //             format: "wav",
+    //           },
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // })
 
-    const cometParams: CometChatCompletionCreateParams = {
-      model: "Qwen2.5-Omni-7B",
-      mode: "audio",
+    const stream = await client.chat.completions.create({
+      model: "qwen2.5-omni-7b",
+      messages: [{ role: "user", content: "Who are you?" }],
       stream: true,
-      messages: [
-        { role: "system", content: systemPrompt },
-        {
-          role: "user",
-          content: "audio",
-          audio: Array.from(new Uint8Array(audioBuffer)),
-        },
-      ],
-    }
-
-    // CometAPI extends OpenAI API with audio streaming, so we need to cast to unknown first
-    const stream = await (client.chat.completions.create as unknown as (params: CometChatCompletionCreateParams) => Promise<CometStreamResponse>)(cometParams)
-
-    return new NextResponse(stream, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
+      stream_options: {
+        include_usage: true,
       },
+      modalities: ["text", "audio"],
+      audio: { voice: "Chelsie", format: "wav" },
     })
+
+    res.setHeader("Content-Type", "text/event-stream")
+    res.setHeader("Cache-Control", "no-cache")
+    res.setHeader("Connection", "keep-alive")
+    for await (const chunk of stream) {
+      console.log("chunk", chunk.choices[0]?.delta)
+      res.write(`data: ${JSON.stringify(chunk)}\n\n`)
+    }
+    res.end()
   } catch (error) {
     console.error("Voice API error:", error)
-    return new NextResponse("Internal server error", { status: 500 })
+    res.status(500).send("Internal server error")
   }
 }
