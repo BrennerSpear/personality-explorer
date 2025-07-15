@@ -108,7 +108,9 @@ export default async function handler(
     res.setHeader("Cache-Control", "no-cache")
     res.setHeader("Connection", "keep-alive")
     for await (const chunk of stream) {
-      console.log("chunk", chunk.choices[0]?.delta)
+      const transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
+      const audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
+      console.log("chunk:", transcript, audioData)
       res.write(`data: ${JSON.stringify(chunk)}\n\n`)
     }
     res.end()
