@@ -24,9 +24,26 @@ export const ttsPlaybackMachine = createMachine({
   types: {},
   states: {
     idle: {
+      always: [
+        {
+          guard: ({ context }) => {
+            const buffer = context.buffers.get(context.nextSid)
+            return !!buffer?.isComplete
+          },
+          actions: "processNextSentence",
+        },
+        {
+          guard: ({ context }) => context.queue.length > 0,
+          target: "speaking",
+          actions: assign({
+            currentUrl: ({ context }) => context.queue[0],
+            queue: ({ context }) => context.queue.slice(1),
+          }),
+        },
+      ],
       on: {
         ADD_CHUNK: {
-          actions: ["bufferChunk", "processNextSentence"],
+          actions: "bufferChunk",
         },
       },
     },
@@ -34,15 +51,12 @@ export const ttsPlaybackMachine = createMachine({
       on: {
         AUDIO_ENDED: {
           target: "idle",
-          actions: [
-            assign({
-              currentUrl: undefined,
-            }),
-            "processNextSentence",
-          ],
+          actions: assign({
+            currentUrl: undefined,
+          }),
         },
         ADD_CHUNK: {
-          actions: ["bufferChunk", "processNextSentence"],
+          actions: "bufferChunk",
         },
       },
     },
@@ -93,7 +107,6 @@ export const ttsPlaybackMachine = createMachine({
         const buffer = newBuffers.get(nextSid)
         if (!buffer || !buffer.isComplete) break
 
-        // Combine chunks into blob URL
         const binaryChunks = buffer.chunks.map((chunk: string) =>
           Uint8Array.from(atob(chunk), (c) => c.charCodeAt(0)),
         )
