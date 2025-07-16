@@ -68,7 +68,7 @@ export function audioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
     for (let channel = 0; channel < numChannels; channel++) {
       const sample = Math.max(
         -1,
-        Math.min(1, audioBuffer.getChannelData(channel)[i] || 1),
+        Math.min(1, audioBuffer.getChannelData(channel)[i] ?? 0),
       )
       view.setInt16(offset, sample * 0x7fff, true)
       offset += 2
