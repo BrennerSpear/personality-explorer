@@ -1,6 +1,5 @@
 import { createParser } from "eventsource-parser"
 import { useEffect, useRef, useState } from "react"
-import { AudioPlaybackQueue } from "~/utils/audioPlayback"
 import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
 import { recordAudio, stopMediaStream } from "~/utils/recording"
 import type { ChatCompletionChunkWithAudio } from "~/utils/types"
@@ -16,9 +15,10 @@ interface UseVoiceReturn {
 export default function useVoice(): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
-  const playbackQueueRef = useRef<AudioPlaybackQueue | null>(null)
-  const [isRecording, setIsRecording] = useState(false)
+  const queueRef = useRef<AudioBuffer[]>([])
+  const isPlayingRef = useRef(false)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
   const [transcript, setTranscript] = useState("")
 
   useEffect(() => {
@@ -28,123 +28,117 @@ export default function useVoice(): UseVoiceReturn {
         (window as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext
       audioContextRef.current = new AudioContextClass()
-      if (audioContextRef.current) {
-        playbackQueueRef.current = new AudioPlaybackQueue(
-          audioContextRef.current,
-        )
-      }
     }
-
     return () => {
-      void audioContextRef.current?.close()
+      if (audioContextRef.current) {
+        void audioContextRef.current.close()
+      }
     }
   }, [])
 
-  const toggleRecording = () => {
-    if (isPlaying) return
+  const playQueue = async () => {
+    if (!audioContextRef.current || queueRef.current.length === 0) return
 
-    if (isRecording) {
-      recorderRef.current?.stop()
-    } else {
-      void startRecording()
-    }
-  }
-
-  const handleStreamingResponse = async (response: Response) => {
-    if (!response.body) {
-      console.error("No response body")
+    isPlayingRef.current = true
+    setIsPlaying(true)
+    const buffer = queueRef.current.shift()
+    if (!buffer) {
+      isPlayingRef.current = false
+      setIsPlaying(false)
       return
     }
 
-    // Process streaming response with eventsource-parser
+    const source = audioContextRef.current.createBufferSource()
+    source.buffer = buffer
+    source.connect(audioContextRef.current.destination)
+    source.onended = () => {
+      if (queueRef.current.length > 0) {
+        void playQueue()
+      } else {
+        isPlayingRef.current = false
+        setIsPlaying(false)
+      }
+    }
+    source.start()
+  }
+
+  const handleResponse = async (response: Response) => {
+    if (!response.body) return
+
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     const parser = createParser({
       onEvent: (event) => {
-        if (event.data) {
-          try {
-            const data = JSON.parse(event.data) as ChatCompletionChunkWithAudio
-            const choice = data.choices?.[0]
-            const audioPayload = choice?.delta?.audio
-            if (audioPayload) {
-              // Handle transcript
-              if (audioPayload.transcript) {
-                setTranscript((prev) => prev + audioPayload.transcript)
-              }
-              // Handle audio data
-              if (audioPayload.data && audioContextRef.current) {
-                console.log(
-                  "Received audio chunk, length:",
-                  audioPayload.data.length,
-                )
-                decodeBase64Audio(audioPayload.data, audioContextRef.current)
-                  .then((audioBuffer) =>
-                    playbackQueueRef.current?.addToQueue(audioBuffer),
-                  )
-                  .catch((error) =>
-                    console.warn("Could not play audio chunk:", error),
-                  )
-              }
-            }
-          } catch (error) {
-            console.error("Error parsing SSE event:", error)
+        if (!event.data) return
+        try {
+          const data = JSON.parse(event.data) as ChatCompletionChunkWithAudio
+          const audio = data.choices?.[0]?.delta?.audio
+          if (!audio) return
+
+          if (audio.transcript) {
+            setTranscript((prev) => prev + audio.transcript)
           }
+          if (audio.data && audioContextRef.current) {
+            decodeBase64Audio(audio.data, audioContextRef.current)
+              .then((buffer) => {
+                queueRef.current.push(buffer)
+                if (!isPlayingRef.current) {
+                  void playQueue()
+                }
+              })
+              .catch(console.warn)
+          }
+        } catch (error) {
+          console.error("Error parsing SSE:", error)
         }
       },
     })
 
-    setIsPlaying(true)
     setTranscript("")
-    playbackQueueRef.current?.clearQueue()
+    queueRef.current = []
 
     while (true) {
       const { value, done } = await reader.read()
       if (done) break
       parser.feed(decoder.decode(value))
     }
-
-    // Wait for all audio to finish playing
-    await playbackQueueRef.current?.waitForQueueToFinish()
-    setIsPlaying(false)
   }
 
   const startRecording = async () => {
     try {
       setIsRecording(true)
-
       const { recorder, stream } = await recordAudio()
       recorderRef.current = recorder
       const chunks: BlobPart[] = []
 
-      recorder.ondataavailable = (event) => {
-        chunks.push(event.data)
-      }
-
+      recorder.ondataavailable = (e) => chunks.push(e.data)
       recorder.onstop = async () => {
         setIsRecording(false)
-        recorderRef.current = undefined
         stopMediaStream(stream)
-
-        const webmBlob = new Blob(chunks, { type: recorder.mimeType })
-        const wavBlob = await convertWebMToWAV(webmBlob)
-
-        // Create FormData to send audio
+        const wavBlob = await convertWebMToWAV(
+          new Blob(chunks, { type: recorder.mimeType }),
+        )
         const formData = new FormData()
         formData.append("audio", wavBlob, "recording.wav")
-
-        // Send to API
         const response = await fetch("/api/voice", {
           method: "POST",
           body: formData,
         })
-
-        await handleStreamingResponse(response)
+        await handleResponse(response)
       }
-
       recorder.start()
     } catch (error) {
       console.error("Error starting recording:", error)
       setIsRecording(false)
+    }
+  }
+
+  const toggleRecording = () => {
+    if (isPlayingRef.current) return
+    if (isRecording) {
+      recorderRef.current?.stop()
+    } else {
+      void startRecording()
     }
   }
 
@@ -155,7 +149,7 @@ export default function useVoice(): UseVoiceReturn {
       method: "POST",
       body: formData,
     })
-    await handleStreamingResponse(response)
+    await handleResponse(response)
   }
 
   return {
