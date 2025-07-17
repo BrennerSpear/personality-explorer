@@ -1,8 +1,8 @@
 import type { NextPage } from "next"
 import Head from "next/head"
 import Link from "next/link"
-import useVoice from "~/hooks/useVoice"
 import { useState } from "react"
+import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")

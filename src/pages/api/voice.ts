@@ -1,8 +1,10 @@
-import type { NextApiRequest, NextApiResponse } from "next"
-import formidable, { type File } from "formidable"
-import { env } from "~/env"
-import OpenAI from "openai"
 import fs from "node:fs"
+import formidable from "formidable"
+import type { NextApiRequest, NextApiResponse } from "next"
+import OpenAI from "openai"
+import type { Stream } from "openai/core/streaming.mjs"
+import type { ChatCompletionChunk } from "openai/resources/index.mjs"
+import { env } from "~/env"
 
 export const config = {
   api: {
@@ -10,7 +12,7 @@ export const config = {
   },
 }
 
-const COMET_BASE = "https://api.cometapi.com/v1"
+const _COMET_BASE = "https://api.cometapi.com/v1"
 const DASHSCOPE_BASE = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 // const COMET_BASE = "https://api.cometapi.com/v1/chat/completions"
 const SYSTEM_PROMPT = ""
@@ -67,7 +69,7 @@ export default async function handler(
     }
     // Concatenate all audio buffers
 
-    const systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
+    const _systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
 
     const message = fields.message?.[0] || ""
 
@@ -99,7 +101,18 @@ export default async function handler(
     //   ],
     // })
 
-    const stream = await client.chat.completions.create({
+    type ChatCompletionChunkWithAudio = ChatCompletionChunk & {
+      choices: Array<{
+        delta: ChatCompletionChunk["choices"][number]["delta"] & {
+          audio?: {
+            transcript?: string
+            data?: string
+          }
+        }
+      }>
+    }
+
+    const stream = (await client.chat.completions.create({
       model: "qwen2.5-omni-7b",
       messages: [{ role: "user", content: message }],
       stream: true,
@@ -108,7 +121,7 @@ export default async function handler(
       },
       modalities: ["text", "audio"],
       audio: { voice: "Chelsie", format: "wav" },
-    })
+    })) as Stream<ChatCompletionChunkWithAudio>
 
     res.setHeader("Content-Type", "text/event-stream")
     res.setHeader("Cache-Control", "no-cache")

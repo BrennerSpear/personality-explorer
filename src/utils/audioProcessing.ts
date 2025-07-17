@@ -3,7 +3,9 @@
  */
 export async function convertWebMToWAV(webmBlob: Blob): Promise<Blob> {
   // Create an audio context to decode the WebM audio
-  const AudioContextClass = window.AudioContext || (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  const AudioContextClass =
+    window.AudioContext ||
+    (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AudioContextClass) {
     throw new Error("Web Audio API not supported")
   }
@@ -59,7 +61,7 @@ export function audioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
     for (let channel = 0; channel < numChannels; channel++) {
       const sample = Math.max(
         -1,
-        Math.min(1, audioBuffer.getChannelData(channel)[i]),
+        Math.min(1, audioBuffer.getChannelData(channel)[i] ?? 0),
       )
       view.setInt16(offset, sample * 0x7fff, true)
       offset += 2

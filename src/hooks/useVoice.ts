@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react"
 import { createParser } from "eventsource-parser"
-import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
+import { useEffect, useRef, useState } from "react"
 import { AudioPlaybackQueue } from "~/utils/audioPlayback"
+import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
 import { recordAudio, stopMediaStream } from "~/utils/recording"
+import type { ChatCompletionChunkWithAudio } from "~/utils/types"
 
 interface UseVoiceReturn {
   toggleRecording: () => void
@@ -62,23 +63,21 @@ export default function useVoice(): UseVoiceReturn {
       onEvent: (event) => {
         if (event.data) {
           try {
-            const data = JSON.parse(event.data)
+            const data = JSON.parse(event.data) as ChatCompletionChunkWithAudio
             const choice = data.choices?.[0]
-            if (choice?.delta?.audio) {
+            const audioPayload = choice?.delta?.audio
+            if (audioPayload) {
               // Handle transcript
-              if (choice.delta.audio.transcript) {
-                setTranscript((prev) => prev + choice.delta.audio.transcript)
+              if (audioPayload.transcript) {
+                setTranscript((prev) => prev + audioPayload.transcript)
               }
               // Handle audio data
-              if (choice.delta.audio.data && audioContextRef.current) {
+              if (audioPayload.data && audioContextRef.current) {
                 console.log(
                   "Received audio chunk, length:",
-                  choice.delta.audio.data.length,
+                  audioPayload.data.length,
                 )
-                decodeBase64Audio(
-                  choice.delta.audio.data,
-                  audioContextRef.current,
-                )
+                decodeBase64Audio(audioPayload.data, audioContextRef.current)
                   .then((audioBuffer) =>
                     playbackQueueRef.current?.addToQueue(audioBuffer),
                   )
