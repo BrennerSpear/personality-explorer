@@ -37,6 +37,7 @@
     "@trpc/server": "^11.0.0",
     "@xstate/react": "^6.0.0",
     "ai": "^4.3.17",
+    "eventsource-parser": "^3.0.3",
     "formdata-node": "^6.0.3",
     "formidable": "^3.5.4",
     "hume": "^0.11.4",

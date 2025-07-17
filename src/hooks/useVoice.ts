@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react"
+import { createParser } from "eventsource-parser"
 import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
 import { AudioPlaybackQueue } from "~/utils/audioPlayback"
 import { recordAudio, stopMediaStream } from "~/utils/recording"
 
 interface UseVoiceReturn {
-  chat: () => Promise<void>
   toggleRecording: () => void
   isRecording: boolean
   isPlaying: boolean
@@ -48,6 +48,66 @@ export default function useVoice(): UseVoiceReturn {
     }
   }
 
+  const handleStreamingResponse = async (response: Response) => {
+    if (!response.body) {
+      console.error("No response body")
+      return
+    }
+
+    // Process streaming response with eventsource-parser
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    const parser = createParser({
+      onEvent: (event) => {
+        if (event.data) {
+          try {
+            const data = JSON.parse(event.data)
+            const choice = data.choices?.[0]
+            if (choice?.delta?.audio) {
+              // Handle transcript
+              if (choice.delta.audio.transcript) {
+                setTranscript((prev) => prev + choice.delta.audio.transcript)
+              }
+              // Handle audio data
+              if (choice.delta.audio.data && audioContextRef.current) {
+                console.log(
+                  "Received audio chunk, length:",
+                  choice.delta.audio.data.length,
+                )
+                decodeBase64Audio(
+                  choice.delta.audio.data,
+                  audioContextRef.current,
+                )
+                  .then((audioBuffer) =>
+                    playbackQueueRef.current?.addToQueue(audioBuffer),
+                  )
+                  .catch((error) =>
+                    console.warn("Could not play audio chunk:", error),
+                  )
+              }
+            }
+          } catch (error) {
+            console.error("Error parsing SSE event:", error)
+          }
+        }
+      },
+    })
+
+    setIsPlaying(true)
+    setTranscript("")
+    playbackQueueRef.current?.clearQueue()
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      parser.feed(decoder.decode(value))
+    }
+
+    // Wait for all audio to finish playing
+    await playbackQueueRef.current?.waitForQueueToFinish()
+    setIsPlaying(false)
+  }
+
   const startRecording = async () => {
     try {
       setIsRecording(true)
@@ -78,67 +138,7 @@ export default function useVoice(): UseVoiceReturn {
           body: formData,
         })
 
-        if (!response.body) {
-          console.error("No response body")
-          return
-        }
-
-        // Process streaming response
-        const reader = response.body.getReader()
-        let buffer = ""
-        const decoder = new TextDecoder()
-
-        setIsPlaying(true)
-        setTranscript("")
-        playbackQueueRef.current?.clearQueue()
-
-        while (true) {
-          const { value, done } = await reader.read()
-          if (done) break
-
-          buffer += decoder.decode(value)
-
-          // Process complete chunks
-          const lines = buffer.split("\n\n")
-          buffer = lines.pop() || "" // Keep incomplete line in buffer
-
-          for (const line of lines) {
-            if (!line.startsWith("data:")) continue
-
-            try {
-              const data = JSON.parse(line.slice(5))
-              const choice = data.choices?.[0]
-              if (choice?.delta?.audio) {
-                // Handle transcript
-                if (choice.delta.audio.transcript) {
-                  setTranscript((prev) => prev + choice.delta.audio.transcript)
-                }
-                // Handle audio data
-                if (choice.delta.audio.data && audioContextRef.current) {
-                  console.log(
-                    "Received audio chunk, length:",
-                    choice.delta.audio.data.length,
-                  )
-                  try {
-                    const audioBuffer = await decodeBase64Audio(
-                      choice.delta.audio.data,
-                      audioContextRef.current,
-                    )
-                    await playbackQueueRef.current?.addToQueue(audioBuffer)
-                  } catch (error) {
-                    console.warn("Could not play audio chunk:", error)
-                  }
-                }
-              }
-            } catch (error) {
-              console.error("Error parsing chunk:", error)
-            }
-          }
-        }
-
-        // Wait for all audio to finish playing
-        await playbackQueueRef.current?.waitForQueueToFinish()
-        setIsPlaying(false)
+        await handleStreamingResponse(response)
       }
 
       recorder.start()
@@ -148,11 +148,7 @@ export default function useVoice(): UseVoiceReturn {
     }
   }
 
-  // Remove duplicate chat function - use startRecording instead
-  const chat = startRecording
-
   return {
-    chat,
     toggleRecording,
     isRecording,
     isPlaying,
