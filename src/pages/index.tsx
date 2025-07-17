@@ -35,7 +35,6 @@ export default function Home() {
             </p>
           </div>
 
-
           {/* Companions Grid */}
           {templatesQuery.isLoading ? (
             <div className="flex h-64 items-center justify-center">
@@ -66,9 +65,13 @@ export default function Home() {
 
                     {/* Companion Info */}
                     <h3 className="mb-1 text-center font-bold text-2xl text-text-primary">
-                      {template.prompt_name.split('-').map(word => 
-                        word.charAt(0).toUpperCase() + word.slice(1)
-                      ).join(' ')}
+                      {template.prompt_name
+                        .split("-")
+                        .map(
+                          (word) =>
+                            word.charAt(0).toUpperCase() + word.slice(1),
+                        )
+                        .join(" ")}
                     </h3>
                     <p className="mb-3 text-center font-medium text-primary-500">
                       AI Companion
@@ -90,17 +93,13 @@ export default function Home() {
 
                     {/* Hover Effect */}
                     <div className="absolute inset-x-0 bottom-0 flex h-0 items-center justify-center bg-primary-600 text-white transition-all group-hover:h-12">
-                      <span className="font-medium">
-                        Start Conversation →
-                      </span>
+                      <span className="font-medium">Start Conversation →</span>
                     </div>
                   </Link>
                 ))
               ) : (
                 <div className="col-span-full flex h-64 items-center justify-center">
-                  <p className="text-text-muted text-xl">
-                    No companions found
-                  </p>
+                  <p className="text-text-muted text-xl">No companions found</p>
                 </div>
               )}
             </div>
