@@ -1,5 +1,5 @@
 /**
- * Converts WebM audio blob to WAV format
+ * Converts WebM audio blob to WAV format (user speech to text)
  */
 export async function convertWebMToWAV(webmBlob: Blob): Promise<Blob> {
   // Create an audio context to decode the WebM audio
@@ -25,7 +25,7 @@ export async function convertWebMToWAV(webmBlob: Blob): Promise<Blob> {
 }
 
 /**
- * Converts AudioBuffer to WAV format
+ * Converts AudioBuffer to WAV format (assistant text to speech)
  */
 export function audioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
   const numChannels = audioBuffer.numberOfChannels
@@ -72,7 +72,7 @@ export function audioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
 }
 
 /**
- * Decodes base64 audio data to AudioBuffer
+ * Decodes base64 audio data to AudioBuffer (assistant text to speech)
  */
 export async function decodeBase64Audio(
   base64Audio: string,

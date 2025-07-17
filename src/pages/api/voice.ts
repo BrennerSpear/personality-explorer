@@ -52,10 +52,6 @@ export default async function handler(
       : files.audio
         ? [files.audio]
         : []
-    // if (audioFiles.length === 0) {
-    //   res.status(400).send("No audio file provided")
-    //   return
-    // }
 
     let audioBase64 = ""
     if (audioFiles.length > 0) {
@@ -95,7 +91,6 @@ export default async function handler(
     const messages: ChatCompletionMessageParam[] = audioBase64
       ? [
           ...systemMessagesFromUser,
-          // systemMessage,
           {
             role: "user",
             content: [
@@ -126,17 +121,6 @@ export default async function handler(
       },
       messages,
     })) as Stream<ChatCompletionChunkWithAudio>
-
-    // const stream = (await client.chat.completions.create({
-    //   model: "qwen2.5-omni-7b",
-    //   messages: [{ role: "user", content: message }],
-    //   stream: true,
-    //   stream_options: {
-    //     include_usage: true,
-    //   },
-    //   modalities: ["text", "audio"],
-    //   audio: { voice: "Chelsie", format: "wav" },
-    // })) as Stream<ChatCompletionChunkWithAudio>
 
     res.setHeader("Content-Type", "text/event-stream")
     res.setHeader("Cache-Control", "no-cache")
