@@ -114,6 +114,7 @@ export default async function handler(
       stream_options: {
         include_usage: true,
       },
+
       modalities: ["audio", "text"],
       audio: {
         voice: "Chelsie",
