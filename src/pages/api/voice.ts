@@ -42,26 +42,27 @@ export default async function handler(
   }
 
   try {
-    const { files } = await parseForm(req)
-    const audioFiles = Array.isArray(files.audio)
-      ? files.audio
-      : files.audio
-        ? [files.audio]
-        : []
-    if (audioFiles.length === 0) {
-      res.status(400).send("No audio file provided")
-      return
-    }
+    // const { files } = await parseForm(req)
+    // console.log("files:", files)
+    // const audioFiles = Array.isArray(files.audio)
+    //   ? files.audio
+    //   : files.audio
+    //     ? [files.audio]
+    //     : []
+    // if (audioFiles.length === 0) {
+    //   res.status(400).send("No audio file provided")
+    //   return
+    // }
 
-    // Concatenate all audio buffers
-    const audioBuffers = await Promise.all(
-      audioFiles.map((file) => fs.promises.readFile(file.filepath)),
-    )
-    const combinedAudioBuffer = Buffer.concat(audioBuffers)
+    // // Concatenate all audio buffers
+    // const audioBuffers = await Promise.all(
+    //   audioFiles.map((file) => fs.promises.readFile(file.filepath)),
+    // )
+    // const combinedAudioBuffer = Buffer.concat(audioBuffers)
 
-    const audioBase64 = combinedAudioBuffer.toString("base64")
+    // const audioBase64 = combinedAudioBuffer.toString("base64")
 
-    console.log("audioBase64", audioBase64.length)
+    // console.log("audioBase64", audioBase64.length)
 
     const _systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
 

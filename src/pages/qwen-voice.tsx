@@ -1,10 +1,21 @@
 import type { NextPage } from "next"
 import Head from "next/head"
 import Link from "next/link"
+import { useAudioPlayback } from "~/hooks/useAudioPlayback"
 import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
-  const { toggleRecording, isRecording, isPlaying, transcript } = useVoice()
+  const {
+    toggleRecording,
+    isRecording,
+    isPlaying,
+    transcript,
+    audioRef,
+    audioEnded,
+    makeQwenRequest,
+  } = useVoice()
+
+  const audioPlayback = useAudioPlayback()
 
   const getButtonText = () => {
     if (isRecording) return "Stop Recording"
@@ -62,7 +73,14 @@ const QwenVoicePage: NextPage = () => {
             >
               {getButtonText()}
             </button>
-
+            <button
+              type="button"
+              onClick={makeQwenRequest}
+              disabled={isPlaying}
+              className={getButtonClass()}
+            >
+              Make Qwen Request (no recording)
+            </button>
             <div className="max-w-md text-center text-text-muted">
               <p className="mb-2">
                 Click the button to start recording, click again to stop.
@@ -104,6 +122,17 @@ const QwenVoicePage: NextPage = () => {
               </p>
             </div>
           )}
+
+          {/* Hidden audio element for playback */}
+          {/* biome-ignore lint/a11y/useMediaCaption: TTS audio - text already displayed above */}
+          <audio
+            ref={audioRef}
+            onEnded={() => {
+              console.log("🏁 [audioRef] Audio playback ended")
+              audioEnded()
+            }}
+            className="hidden"
+          />
         </div>
       </main>
     </>

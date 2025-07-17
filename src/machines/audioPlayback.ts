@@ -1,8 +1,10 @@
 import { assign, createMachine } from "xstate"
+import { audioBufferToWav, decodeAudioChunk } from "~/utils/audioUtils"
 
 interface AudioPlaybackContext {
   queue: string[]
   currentUrl?: string
+  audioContext?: AudioContext
 }
 
 export const audioPlaybackMachine = createMachine({
@@ -11,6 +13,7 @@ export const audioPlaybackMachine = createMachine({
   context: {
     queue: [],
     currentUrl: undefined,
+    audioContext: undefined,
   } as AudioPlaybackContext,
   types: {},
   states: {
@@ -54,17 +57,47 @@ export const audioPlaybackMachine = createMachine({
         const base64Audio = event.data
         if (!base64Audio) return context.queue
 
-        const binaryString = atob(base64Audio)
-        const bytes = new Uint8Array(binaryString.length)
-        for (let i = 0; i < binaryString.length; i++) {
-          bytes[i] = binaryString.charCodeAt(i)
+        try {
+          // Get or create audio context
+          let audioContext = context.audioContext
+          if (!audioContext) {
+            const AudioContextClass =
+              window.AudioContext ||
+              (window as Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+            if (!AudioContextClass) {
+              console.error("AudioContext not supported")
+              return context.queue
+            }
+            audioContext = new AudioContextClass()
+          }
+
+          // Decode the PCM audio chunk to AudioBuffer
+          const audioBuffer = decodeAudioChunk(base64Audio, audioContext)
+          
+          // Convert AudioBuffer to WAV format with proper headers
+          const wavBuffer = audioBufferToWav(audioBuffer)
+          
+          // Create blob URL from the WAV buffer
+          const url = URL.createObjectURL(
+            new Blob([wavBuffer], { type: "audio/wav" }),
+          )
+
+          return [...context.queue, url]
+        } catch (error) {
+          console.error("Error processing audio chunk:", error)
+          return context.queue
         }
-
-        const url = URL.createObjectURL(
-          new Blob([bytes], { type: "audio/wav" }),
-        )
-
-        return [...context.queue, url]
+      },
+      audioContext: ({ context }) => {
+        if (context.audioContext) return context.audioContext
+        
+        const AudioContextClass =
+          window.AudioContext ||
+          (window as Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        if (!AudioContextClass) {
+          return undefined
+        }
+        return new AudioContextClass()
       },
     }),
     pullFromQueue: assign({

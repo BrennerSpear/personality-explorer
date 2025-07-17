@@ -1,44 +1,71 @@
 import { useEffect, useRef, useState } from "react"
-import {
-  convertWebMToWAV,
-  decodeAudioChunk,
-  waitForAudioQueueToFinish,
-} from "~/utils/audioUtils"
+import { convertWebMToWAV } from "~/utils/audioUtils"
 import { processStreamingResponse } from "~/utils/streamingUtils"
+import { useAudioPlayback } from "./useAudioPlayback"
 
 interface UseVoiceReturn {
   toggleRecording: () => void
   isRecording: boolean
   isPlaying: boolean
   transcript: string
+  audioRef: React.RefObject<HTMLAudioElement | null>
+  audioEnded: () => void
+  makeQwenRequest: () => Promise<void>
 }
 
 export default function useVoice(): UseVoiceReturn {
-  const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
-  const audioQueueRef = useRef<AudioBuffer[]>([])
-  const isPlayingAudioRef = useRef<boolean>(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isRecording, setIsRecording] = useState(false)
-  const [isPlaying, setIsPlaying] = useState(false)
   const [transcript, setTranscript] = useState("")
 
+  const {
+    addChunk,
+    audioEnded,
+    reset: resetAudioQueue,
+    isPlaying,
+    queueLength,
+    currentUrl,
+  } = useAudioPlayback()
+
+  // Handle audio playback from audio machine
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const AudioContextClass =
-        window.AudioContext ||
-        (
-          window as Window &
-            typeof globalThis & { webkitAudioContext?: typeof AudioContext }
-        ).webkitAudioContext
-      if (AudioContextClass) {
-        audioContextRef.current = new AudioContextClass()
-      }
+    if (!audioRef.current || !currentUrl) return
+
+    console.log("currentUrl:", currentUrl)
+    
+    // Reset the audio element first
+    audioRef.current.pause()
+    audioRef.current.currentTime = 0
+    
+    audioRef.current.onloadedmetadata = () => {
+      console.log(
+        `📊 [audio] Duration: ${audioRef.current?.duration?.toFixed(2)}s`,
+      )
     }
 
-    return () => {
-      void audioContextRef.current?.close()
+    audioRef.current.onerror = (e) => {
+      console.error(`❌ [audio] Error:`, e)
+      // Log more detailed error information
+      const audio = e.target as HTMLAudioElement
+      console.error(`Audio error code: ${audio.error?.code}`)
+      console.error(`Audio error message: ${audio.error?.message}`)
+      console.error(`Audio src: ${audio.src}`)
+      audioEnded()
     }
-  }, [])
+
+    audioRef.current.oncanplaythrough = () => {
+      console.log(`✅ [audio] Can play through`)
+      audioRef.current?.play().catch((error) => {
+        console.error(`❌ [audio] Play error:`, error)
+        audioEnded()
+      })
+    }
+
+    audioRef.current.src = currentUrl
+    audioRef.current.load() // Explicitly load the new source
+    console.log(`📥 [audio] Loading new audio`)
+  }, [currentUrl, audioEnded])
 
   const toggleRecording = () => {
     if (isPlaying) return
@@ -98,10 +125,8 @@ export default function useVoice(): UseVoiceReturn {
           body: formData,
         })
 
-        setIsPlaying(true)
         setTranscript("")
-        audioQueueRef.current = []
-        isPlayingAudioRef.current = false
+        resetAudioQueue()
 
         let streamComplete = false
 
@@ -119,18 +144,20 @@ export default function useVoice(): UseVoiceReturn {
 
         // Wait for all audio to finish playing
         console.log("Waiting for audio queue to finish...")
-        await waitForAudioQueueToFinish(
-          audioQueueRef.current,
-          () => isPlayingAudioRef.current,
-        )
-        console.log("Audio queue finished, setting isPlaying to false")
+        await new Promise<void>((resolve) => {
+          const checkInterval = setInterval(() => {
+            if (!isPlaying && queueLength === 0) {
+              clearInterval(checkInterval)
+              resolve()
+            }
+          }, 100)
+        })
+        console.log("Audio queue finished")
 
         // Ensure we received the stream complete signal
         if (!streamComplete) {
           console.warn("Stream ended without completion signal")
         }
-
-        setIsPlaying(false)
       }
 
       recorder.start()
@@ -141,48 +168,33 @@ export default function useVoice(): UseVoiceReturn {
   }
 
   const playAudioChunk = async (base64Audio: string) => {
-    if (!audioContextRef.current) return
-
-    try {
-      const audioBuffer = decodeAudioChunk(base64Audio, audioContextRef.current)
-      audioQueueRef.current.push(audioBuffer)
-      playNextInQueue()
-    } catch (error) {
-      console.error("Error playing PCM audio chunk:", error)
-    }
+    addChunk(base64Audio)
+    console.log("Added audio chunk to queue")
   }
 
-  const playNextInQueue = () => {
-    if (
-      !audioContextRef.current ||
-      isPlayingAudioRef.current ||
-      audioQueueRef.current.length === 0
-    ) {
-      return
-    }
+  const makeQwenRequest = async () => {
+    const formData = new FormData()
+    // Send to API
+    const response = await fetch("/api/voice", {
+      method: "POST",
+      body: formData,
+    })
 
-    const audioBuffer = audioQueueRef.current.shift()
-    if (!audioBuffer) return
+    // let streamComplete = false
 
-    isPlayingAudioRef.current = true
-    console.log(
-      `Playing audio chunk, ${audioQueueRef.current.length} remaining in queue`,
-    )
+    setTranscript("")
+    resetAudioQueue()
 
-    const source = audioContextRef.current.createBufferSource()
-    source.buffer = audioBuffer
-    source.connect(audioContextRef.current.destination)
-
-    source.onended = () => {
-      isPlayingAudioRef.current = false
-      console.log(
-        `Audio chunk ended, queue length: ${audioQueueRef.current.length}`,
-      )
-      // Play next chunk in queue
-      playNextInQueue()
-    }
-
-    source.start(0)
+    await processStreamingResponse(response, {
+      onTranscriptChunk: (transcript) => {
+        setTranscript((prev) => prev + transcript)
+      },
+      onAudioChunk: addChunk,
+      onStreamComplete: () => {
+        // streamComplete = true
+        console.log("Data stream complete")
+      },
+    })
   }
 
   return {
@@ -190,5 +202,8 @@ export default function useVoice(): UseVoiceReturn {
     isRecording,
     isPlaying,
     transcript,
+    audioRef,
+    audioEnded,
+    makeQwenRequest,
   }
 }
