@@ -75,38 +75,41 @@ export default async function handler(
 
     const message = fields.message?.[0] || ""
 
+    // system prompts don't work with qwen2.5-omni
+    // const systemMessage: ChatCompletionMessageParam = {
+    //   role: "system",
+    //   content: [{ type: "text", text: systemPrompt }],
+    // }
+
+    const systemMessagesFromUser: ChatCompletionMessageParam[] = [
+      {
+        role: "user",
+        content: [{ type: "text", text: systemPrompt }],
+      },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "Sure, I got it." }],
+      },
+    ]
+
     const messages: ChatCompletionMessageParam[] = audioBase64
       ? [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: systemPrompt,
-              },
-            ],
-          },
-          {
-            role: "assistant",
-            content: [{ type: "text", text: "Sure, I got it." }],
-          },
+          ...systemMessagesFromUser,
+          // systemMessage,
           {
             role: "user",
             content: [
               {
                 type: "input_audio",
                 input_audio: {
-                  data: audioBase64,
+                  data: `data:;base64,${audioBase64}`,
                   format: "wav",
                 },
               },
             ],
           },
         ]
-      : [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: message },
-        ]
+      : [...systemMessagesFromUser, { role: "user", content: message }]
 
     console.log("messages:", messages)
 
