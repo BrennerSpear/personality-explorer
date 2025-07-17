@@ -2,9 +2,17 @@ import type { NextPage } from "next"
 import Head from "next/head"
 import Link from "next/link"
 import useVoice from "~/hooks/useVoice"
+import { useState } from "react"
 
 const QwenVoicePage: NextPage = () => {
-  const { toggleRecording, isRecording, isPlaying, transcript } = useVoice()
+  const [message, setMessage] = useState("")
+  const {
+    toggleRecording,
+    isRecording,
+    isPlaying,
+    transcript,
+    sendMessageToModel,
+  } = useVoice()
 
   const getButtonText = () => {
     if (isRecording) return "Stop Recording"
@@ -52,7 +60,6 @@ const QwenVoicePage: NextPage = () => {
             </p>
           </div>
 
-
           {/* Voice Chat Interface */}
           <div className="flex flex-col items-center gap-6">
             <button
@@ -62,6 +69,21 @@ const QwenVoicePage: NextPage = () => {
               className={getButtonClass()}
             >
               {getButtonText()}
+            </button>
+
+            <input
+              type="text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="w-full rounded-md border border-border-default p-2 text-text-primary"
+            />
+            <button
+              type="button"
+              onClick={() => sendMessageToModel(message)}
+              disabled={isPlaying}
+              className={getButtonClass()}
+            >
+              Send Message to Model
             </button>
 
             <div className="max-w-md text-center text-text-muted">
@@ -96,12 +118,15 @@ const QwenVoicePage: NextPage = () => {
 
           {/* Transcript Display */}
           {transcript && (
-            <div className="max-w-2xl mt-8 p-6 bg-bg-secondary rounded-lg border border-border-default">
-              <h3 className="text-text-primary font-semibold mb-3">Transcript</h3>
-              <p className="text-text-secondary whitespace-pre-wrap">{transcript}</p>
+            <div className="mt-8 max-w-2xl rounded-lg border border-border-default bg-bg-secondary p-6">
+              <h3 className="mb-3 font-semibold text-text-primary">
+                Transcript
+              </h3>
+              <p className="whitespace-pre-wrap text-text-secondary">
+                {transcript}
+              </p>
             </div>
           )}
-
         </div>
       </main>
     </>

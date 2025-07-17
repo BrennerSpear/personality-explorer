@@ -6,6 +6,7 @@ import { recordAudio, stopMediaStream } from "~/utils/recording"
 
 interface UseVoiceReturn {
   toggleRecording: () => void
+  sendMessageToModel: (message: string) => Promise<void>
   isRecording: boolean
   isPlaying: boolean
   transcript: string
@@ -148,8 +149,19 @@ export default function useVoice(): UseVoiceReturn {
     }
   }
 
+  const sendMessageToModel = async (message: string) => {
+    const formData = new FormData()
+    formData.append("message", message)
+    const response = await fetch("/api/voice", {
+      method: "POST",
+      body: formData,
+    })
+    await handleStreamingResponse(response)
+  }
+
   return {
     toggleRecording,
+    sendMessageToModel,
     isRecording,
     isPlaying,
     transcript,

@@ -42,28 +42,34 @@ export default async function handler(
   }
 
   try {
-    const { files } = await parseForm(req)
+    const { files, fields } = await parseForm(req)
+    console.log("files:", files)
+    console.log("fields:", fields)
     const audioFiles = Array.isArray(files.audio)
       ? files.audio
       : files.audio
         ? [files.audio]
         : []
-    if (audioFiles.length === 0) {
-      res.status(400).send("No audio file provided")
-      return
+    // if (audioFiles.length === 0) {
+    //   res.status(400).send("No audio file provided")
+    //   return
+    // }
+
+    if (audioFiles.length > 0) {
+      const audioBuffers = await Promise.all(
+        audioFiles.map((file) => fs.promises.readFile(file.filepath)),
+      )
+      const combinedAudioBuffer = Buffer.concat(audioBuffers)
+
+      const audioBase64 = combinedAudioBuffer.toString("base64")
+
+      console.log("audioBase64", audioBase64.length)
     }
-
     // Concatenate all audio buffers
-    const audioBuffers = await Promise.all(
-      audioFiles.map((file) => fs.promises.readFile(file.filepath)),
-    )
-    const combinedAudioBuffer = Buffer.concat(audioBuffers)
-
-    const audioBase64 = combinedAudioBuffer.toString("base64")
-
-    console.log("audioBase64", audioBase64.length)
 
     const systemPrompt = SYSTEM_PROMPT || "You are a cheerful companion."
+
+    const message = fields.message?.[0] || ""
 
     // const stream = await client.chat.completions.create({
     //   model: "qwen2.5-omni-7b",
@@ -95,7 +101,7 @@ export default async function handler(
 
     const stream = await client.chat.completions.create({
       model: "qwen2.5-omni-7b",
-      messages: [{ role: "user", content: "Who are you?" }],
+      messages: [{ role: "user", content: message }],
       stream: true,
       stream_options: {
         include_usage: true,
