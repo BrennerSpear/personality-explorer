@@ -174,8 +174,8 @@ function TemplatePageInner() {
   return (
     <>
       <Head>
-        <title>{name} - PromptLayer Template</title>
-        <meta name="description" content={`Details for ${name} template`} />
+        <title>{name} - AI Companion</title>
+        <meta name="description" content={`Chat with ${name} AI companion`} />
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <main className="min-h-screen bg-gradient-to-b from-bg-secondary to-bg-primary text-text-primary">
@@ -185,7 +185,7 @@ function TemplatePageInner() {
               href="/"
               className="text-text-accent transition-colors hover:text-primary-300"
             >
-              ← Back to Dashboard
+              ← Back to Companions
             </Link>
             <ThemeToggle />
           </div>
