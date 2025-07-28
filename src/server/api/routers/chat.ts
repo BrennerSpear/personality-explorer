@@ -33,6 +33,14 @@ export const chatRouter = createTRPCRouter({
           )
           .optional(),
         inputVariables: z.record(z.string()).optional(),
+        chatParameters: z
+          .object({
+            temperature: z.number().min(0).max(2).optional(),
+            top_p: z.number().min(0).max(1).optional(),
+            presence_penalty: z.number().min(-2).max(2).optional(),
+            frequency_penalty: z.number().min(-2).max(2).optional(),
+          })
+          .optional(),
       }),
     )
     .mutation(async ({ input }) => {
@@ -69,6 +77,10 @@ export const chatRouter = createTRPCRouter({
           model,
           messages: processedMessages,
           maxTokens: 1000,
+          temperature: input.chatParameters?.temperature ?? 0.7,
+          topP: input.chatParameters?.top_p ?? 1.0,
+          presencePenalty: input.chatParameters?.presence_penalty ?? 0.0,
+          frequencyPenalty: input.chatParameters?.frequency_penalty ?? 0.0,
         })
 
         // Convert stream to string for simple response
@@ -107,6 +119,14 @@ export const chatRouter = createTRPCRouter({
           )
           .optional(),
         inputVariables: z.record(z.string()).optional(),
+        chatParameters: z
+          .object({
+            temperature: z.number().min(0).max(2).optional(),
+            top_p: z.number().min(0).max(1).optional(),
+            presence_penalty: z.number().min(-2).max(2).optional(),
+            frequency_penalty: z.number().min(-2).max(2).optional(),
+          })
+          .optional(),
       }),
     )
     .mutation(async ({ input }) => {
@@ -143,6 +163,10 @@ export const chatRouter = createTRPCRouter({
           model,
           messages: processedMessages,
           maxTokens: 1000,
+          temperature: input.chatParameters?.temperature ?? 0.7,
+          topP: input.chatParameters?.top_p ?? 1.0,
+          presencePenalty: input.chatParameters?.presence_penalty ?? 0.0,
+          frequencyPenalty: input.chatParameters?.frequency_penalty ?? 0.0,
         })
 
         // Return the stream result for client-side streaming
@@ -175,6 +199,14 @@ export const chatRouter = createTRPCRouter({
           )
           .optional(),
         inputVariables: z.record(z.string()).optional(),
+        chatParameters: z
+          .object({
+            temperature: z.number().min(0).max(2).optional(),
+            top_p: z.number().min(0).max(1).optional(),
+            presence_penalty: z.number().min(-2).max(2).optional(),
+            frequency_penalty: z.number().min(-2).max(2).optional(),
+          })
+          .optional(),
         ttsEnabled: z.boolean().default(false),
         voiceId: z.string().default("yM93hbw8Qtvdma2wCnJG"), // Ivanna voice
       }),
@@ -213,6 +245,10 @@ export const chatRouter = createTRPCRouter({
           model,
           messages: processedMessages,
           maxTokens: 1000,
+          temperature: input.chatParameters?.temperature ?? 0.7,
+          topP: input.chatParameters?.top_p ?? 1.0,
+          presencePenalty: input.chatParameters?.presence_penalty ?? 0.0,
+          frequencyPenalty: input.chatParameters?.frequency_penalty ?? 0.0,
         })
 
         // Collect the full text for TTS

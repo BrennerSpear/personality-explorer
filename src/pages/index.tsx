@@ -1,17 +1,27 @@
 import type { NextPage } from "next"
 import Head from "next/head"
 import { useState } from "react"
+import {
+  ChatParameterPanel,
+  type ChatParameters,
+} from "~/components/ChatParameterPanel"
 import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
+  const [chatParameters, setChatParameters] = useState<ChatParameters>({
+    temperature: 0.7,
+    top_p: 1.0,
+    presence_penalty: 0.0,
+    frequency_penalty: 0.0,
+  })
   const {
     toggleRecording,
     isRecording,
     isPlaying,
     transcript,
     sendMessageToModel,
-  } = useVoice()
+  } = useVoice(chatParameters)
 
   const getButtonText = () => {
     if (isRecording) return "Stop Recording"
@@ -107,6 +117,15 @@ const QwenVoicePage: NextPage = () => {
               Send Message to Model
             </button>
           </div>
+
+          {/* AI Parameters */}
+          <div className="w-full max-w-2xl">
+            <ChatParameterPanel
+              parameters={chatParameters}
+              onParametersChange={setChatParameters}
+            />
+          </div>
+
           {/* Transcript Display */}
           {transcript && (
             <div className="mt-8 max-w-2xl rounded-lg border border-border-default bg-bg-secondary p-6">

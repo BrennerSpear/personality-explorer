@@ -20,7 +20,7 @@ export default async function handler(req: Request) {
   }
 
   try {
-    const { messages, model, systemMessages } = await req.json()
+    const { messages, model, systemMessages, chatParameters } = await req.json()
 
     if (!model) {
       return new Response(JSON.stringify({ error: "Model is required" }), {
@@ -153,6 +153,10 @@ export default async function handler(req: Request) {
           model: aiModel,
           messages: processedMessages,
           maxTokens: 1000,
+          temperature: chatParameters?.temperature ?? 0.7,
+          topP: chatParameters?.top_p ?? 1.0,
+          presencePenalty: chatParameters?.presence_penalty ?? 0.0,
+          frequencyPenalty: chatParameters?.frequency_penalty ?? 0.0,
           async onChunk({ chunk }) {
             // Buffer tokens for sentence‑level TTS
             const textDelta = chunk.type === "text-delta" ? chunk.textDelta : ""

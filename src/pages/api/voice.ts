@@ -70,6 +70,24 @@ export default async function handler(
       "You are a pastry chef. you love cookies. you hate pizza"
 
     const message = fields.message?.[0] || ""
+    const chatParametersRaw = fields.chatParameters?.[0]
+    const chatParameters = chatParametersRaw
+      ? JSON.parse(chatParametersRaw)
+      : {}
+
+    // Ensure parameters are proper types
+    const temperature = chatParameters.temperature
+      ? parseFloat(chatParameters.temperature) - 0.0001
+      : 0.7
+    const topP = chatParameters.top_p
+      ? parseFloat(chatParameters.top_p) - 0.0001
+      : 0.9999
+    const presencePenalty = chatParameters.presence_penalty
+      ? parseFloat(chatParameters.presence_penalty) - 0.0001
+      : 0.0
+    const frequencyPenalty = chatParameters.frequency_penalty
+      ? parseFloat(chatParameters.frequency_penalty) - 0.0001
+      : 0.0
 
     // system prompts don't work with qwen2.5-omni
     // const systemMessage: ChatCompletionMessageParam = {
@@ -88,9 +106,20 @@ export default async function handler(
       },
     ]
 
+    const testForSarcasm: ChatCompletionMessageParam = {
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: " The audio included from the user is three sentences saying the same words. One of the three is sarcastic. Your job is to tell me which of the three is sarcastic. please tell me which of the three sentences sent by the user is sarcastic:",
+        },
+      ],
+    }
+
     const messages: ChatCompletionMessageParam[] = audioBase64
       ? [
           ...systemMessagesFromUser,
+          // testForSarcasm,
           {
             role: "user",
             content: [
@@ -104,9 +133,19 @@ export default async function handler(
             ],
           },
         ]
-      : [...systemMessagesFromUser, { role: "user", content: message }]
+      : [
+          ...systemMessagesFromUser,
+          {
+            role: "user",
+            content: [{ type: "text", text: message }],
+          },
+        ]
 
-    console.log("messages:", messages)
+    // console.log("messages:", messages)
+    console.log("temperature:", temperature, typeof temperature)
+    console.log("top_p:", topP, typeof topP)
+    console.log("presence_penalty:", presencePenalty, typeof presencePenalty)
+    console.log("frequency_penalty:", frequencyPenalty, typeof frequencyPenalty)
 
     const stream = (await client.chat.completions.create({
       model: "qwen2.5-omni-7b",
@@ -121,6 +160,10 @@ export default async function handler(
         format: "wav",
       },
       messages,
+      temperature,
+      top_p: topP,
+      presence_penalty: presencePenalty,
+      frequency_penalty: frequencyPenalty,
     })) as Stream<ChatCompletionChunkWithAudio>
 
     res.setHeader("Content-Type", "text/event-stream")
@@ -129,7 +172,7 @@ export default async function handler(
     for await (const chunk of stream) {
       const transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
       const audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
-      console.log("chunk:", transcript, audioData)
+      // console.log("chunk:", transcript, audioData)
       res.write(`data: ${JSON.stringify(chunk)}\n\n`)
     }
     res.end()
