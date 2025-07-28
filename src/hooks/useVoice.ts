@@ -11,6 +11,12 @@ interface ChatParameters {
   frequency_penalty: number
 }
 
+interface UseVoiceCallbacks {
+  onUserMessageTranscribed?: (message: string, isAudio: boolean) => void
+  onAssistantChunkReceived?: (chunk: string) => void
+  onConversationComplete?: () => void
+}
+
 interface UseVoiceReturn {
   toggleRecording: () => void
   sendMessageToModel: (message: string) => Promise<void>
@@ -22,7 +28,7 @@ interface UseVoiceReturn {
 
 export default function useVoice(
   chatParameters?: ChatParameters,
-  onConversationUpdate?: () => void,
+  callbacks?: UseVoiceCallbacks,
 ): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
@@ -84,11 +90,25 @@ export default function useVoice(
         if (!event.data) return
         try {
           const data = JSON.parse(event.data) as ChatCompletionChunkWithAudio
+          
+          // Check for user message transcription (custom event type)
+          if ((data as any).type === 'user_transcribed') {
+            const userMessage = (data as any).message
+            if (userMessage && callbacks?.onUserMessageTranscribed) {
+              callbacks.onUserMessageTranscribed(userMessage, (data as any).isAudio || false)
+            }
+            return
+          }
+          
           const audio = data.choices?.[0]?.delta?.audio
           if (!audio) return
 
           if (audio.transcript) {
             setTranscript((prev) => prev + audio.transcript)
+            // Call chunk callback for real-time conversation display
+            if (callbacks?.onAssistantChunkReceived) {
+              callbacks.onAssistantChunkReceived(audio.transcript)
+            }
           }
           if (audio.data && audioContextRef.current) {
             decodeBase64Audio(audio.data, audioContextRef.current)
@@ -116,8 +136,8 @@ export default function useVoice(
     }
     
     // Call the callback after receiving the full response
-    if (onConversationUpdate) {
-      onConversationUpdate()
+    if (callbacks?.onConversationComplete) {
+      callbacks.onConversationComplete()
     }
   }
 

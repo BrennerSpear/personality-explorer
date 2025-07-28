@@ -8,6 +8,7 @@ import {
 import useVoice from "~/hooks/useVoice"
 import type { Conversation } from "~/utils/kv"
 import { api } from "~/utils/api"
+import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
@@ -18,6 +19,14 @@ const QwenVoicePage: NextPage = () => {
     presence_penalty: 0.0,
     frequency_penalty: 0.0,
   })
+
+  // First get the conversationId from useVoice
+  const [realtimeCallbacks, setRealtimeCallbacks] = useState<{
+    onUserMessageTranscribed?: (message: string, isAudio: boolean) => void
+    onAssistantChunkReceived?: (chunk: string) => void
+    onConversationComplete?: () => void
+  }>({})
+
   const {
     toggleRecording,
     isRecording,
@@ -25,15 +34,35 @@ const QwenVoicePage: NextPage = () => {
     transcript,
     sendMessageToModel,
     conversationId,
-  } = useVoice(chatParameters, () => void refetchConversation())
+  } = useVoice(chatParameters, realtimeCallbacks)
 
-  // Use tRPC query for conversation
-  const { data: conversation, refetch: refetchConversation } = api.conversation.getOrCreate.useQuery(
+  // Use tRPC query for server conversation  
+  const { data: serverConversation, refetch: refetchConversation } = api.conversation.getOrCreate.useQuery(
     { conversationId },
     {
       enabled: !!conversationId,
     }
   )
+
+  // Real-time conversation management
+  const {
+    displayConversation: conversation,
+    onUserMessageTranscribed,
+    onAssistantChunkReceived,
+    onConversationComplete,
+  } = useRealtimeConversation({
+    serverConversation,
+    refetchServerConversation: refetchConversation,
+  })
+
+  // Update callbacks when they're available
+  useEffect(() => {
+    setRealtimeCallbacks({
+      onUserMessageTranscribed,
+      onAssistantChunkReceived,
+      onConversationComplete,
+    })
+  }, [onUserMessageTranscribed, onAssistantChunkReceived, onConversationComplete])
 
   useEffect(() => {
     // Check for saved theme preference or default to dark mode
@@ -232,17 +261,6 @@ const QwenVoicePage: NextPage = () => {
             </div>
           )}
 
-          {/* Current Transcript Display */}
-          {transcript && (
-            <div className="mt-8 max-w-2xl rounded-lg border border-border-primary bg-bg-secondary p-6">
-              <h3 className="mb-3 font-semibold text-text-primary">
-                Current Response
-              </h3>
-              <p className="whitespace-pre-wrap text-text-secondary">
-                {transcript}
-              </p>
-            </div>
-          )}
         </div>
       </main>
     </>

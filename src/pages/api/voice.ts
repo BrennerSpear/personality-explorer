@@ -248,6 +248,21 @@ export default async function handler(
     res.setHeader("Cache-Control", "no-cache")
     res.setHeader("Connection", "keep-alive")
     
+    // Send transcribed user message immediately if available
+    if (userTranscript) {
+      res.write(`data: ${JSON.stringify({
+        type: 'user_transcribed',
+        message: userTranscript,
+        isAudio: true,
+      })}\n\n`)
+    } else if (message) {
+      res.write(`data: ${JSON.stringify({
+        type: 'user_transcribed', 
+        message: message,
+        isAudio: false,
+      })}\n\n`)
+    }
+    
     let assistantResponse = ""
     let firstChunkTime: number | null = null
     let chunkCount = 0
