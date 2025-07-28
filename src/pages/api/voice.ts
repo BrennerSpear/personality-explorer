@@ -106,7 +106,7 @@ export default async function handler(
       },
     ]
 
-    const testForSarcasm: ChatCompletionMessageParam = {
+    const _testForSarcasm: ChatCompletionMessageParam = {
       role: "user",
       content: [
         {
@@ -170,9 +170,8 @@ export default async function handler(
     res.setHeader("Cache-Control", "no-cache")
     res.setHeader("Connection", "keep-alive")
     for await (const chunk of stream) {
-      const transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
-      const audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
-      // console.log("chunk:", transcript, audioData)
+      const _transcript = chunk.choices[0]?.delta?.audio?.transcript || ""
+      const _audioData = chunk.choices[0]?.delta?.audio?.data?.length || ""
       res.write(`data: ${JSON.stringify(chunk)}\n\n`)
     }
     res.end()
