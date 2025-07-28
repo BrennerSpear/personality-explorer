@@ -327,7 +327,7 @@ function TemplatePageInner() {
                           type="button"
                           className={`rounded px-4 py-2 font-medium transition-colors ${
                             speechCapture.isRecording
-                              ? "bg-red-600 hover:bg-red-700"
+                              ? "bg-error hover:bg-error/80"
                               : "bg-bg-surface hover:bg-bg-overlay"
                           }`}
                           aria-label={

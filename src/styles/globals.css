@@ -5,35 +5,35 @@
     var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  /* Primary Colors */
-  --color-primary-50: #f5f3ff;
-  --color-primary-100: #ede9fe;
-  --color-primary-200: #ddd6fe;
-  --color-primary-300: #c4b5fd;
-  --color-primary-400: #a78bfa;
-  --color-primary-500: #8b5cf6;
-  --color-primary-600: #7c3aed;
-  --color-primary-700: #6d28d9;
-  --color-primary-800: #5b21b6;
-  --color-primary-900: #4c1d95;
-  --color-primary-950: #2e1065;
+  /* Primary Colors - Sesame Sage Green Palette */
+  --color-primary-50: #f8f9f6;
+  --color-primary-100: #f1f4ec;
+  --color-primary-200: #e3e9d9;
+  --color-primary-300: #d0ddc0;
+  --color-primary-400: #c8d2a6;
+  --color-primary-500: #b8c896;
+  --color-primary-600: #a1b57d;
+  --color-primary-700: #8a9f68;
+  --color-primary-800: #6b7a52;
+  --color-primary-900: #5a6b3d;
+  --color-primary-950: #3d4829;
 
-  /* Background Colors */
-  --color-bg-primary: #0f0f23;
-  --color-bg-secondary: #1a1a2e;
-  --color-bg-accent: #16213e;
-  --color-bg-surface: rgba(255, 255, 255, 0.1);
-  --color-bg-overlay: rgba(255, 255, 255, 0.05);
+  /* Background Colors - Sesame Inspired */
+  --color-bg-primary: #fafafa;
+  --color-bg-secondary: #f7f7f7;
+  --color-bg-accent: #f1f4ec;
+  --color-bg-surface: rgba(200, 210, 166, 0.1);
+  --color-bg-overlay: rgba(200, 210, 166, 0.05);
 
-  /* Text Colors */
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #d1d5db;
-  --color-text-muted: #9ca3af;
-  --color-text-accent: #c4b5fd;
+  /* Text Colors - Sesame Inspired */
+  --color-text-primary: #3d4829;
+  --color-text-secondary: #5a6b3d;
+  --color-text-muted: #8a9f68;
+  --color-text-accent: #6b7a52;
 
-  /* Border Colors */
-  --color-border-primary: rgba(255, 255, 255, 0.1);
-  --color-border-secondary: rgba(255, 255, 255, 0.05);
+  /* Border Colors - Sesame Inspired */
+  --color-border-primary: rgba(61, 72, 41, 0.15);
+  --color-border-secondary: rgba(61, 72, 41, 0.08);
 
   /* Status Colors */
   --color-success: #10b981;
@@ -42,61 +42,61 @@
   --color-info: #3b82f6;
 }
 
-/* Dark mode theme (default) */
+/* Dark mode theme - Darker Sesame tones */
 @media (prefers-color-scheme: dark) {
   @theme {
-    --color-bg-primary: #0f0f23;
-    --color-bg-secondary: #1a1a2e;
-    --color-bg-accent: #16213e;
-    --color-text-primary: #ffffff;
-    --color-text-secondary: #d1d5db;
-    --color-text-muted: #9ca3af;
+    --color-bg-primary: #2a2f1f;
+    --color-bg-secondary: #3d4829;
+    --color-bg-accent: #4a5536;
+    --color-text-primary: #f1f4ec;
+    --color-text-secondary: #d0ddc0;
+    --color-text-muted: #b8c896;
   }
 }
 
-/* Light mode theme */
+/* Light mode theme - Sesame Inspired */
 @media (prefers-color-scheme: light) {
   @theme {
-    --color-bg-primary: #ffffff;
-    --color-bg-secondary: #f8fafc;
-    --color-bg-accent: #f1f5f9;
-    --color-bg-surface: rgba(0, 0, 0, 0.05);
-    --color-bg-overlay: rgba(0, 0, 0, 0.02);
-    --color-text-primary: #1f2937;
-    --color-text-secondary: #4b5563;
-    --color-text-muted: #6b7280;
-    --color-text-accent: #7c3aed;
-    --color-border-primary: rgba(0, 0, 0, 0.1);
-    --color-border-secondary: rgba(0, 0, 0, 0.05);
+    --color-bg-primary: #fafafa;
+    --color-bg-secondary: #f7f7f7;
+    --color-bg-accent: #f1f4ec;
+    --color-bg-surface: rgba(200, 210, 166, 0.1);
+    --color-bg-overlay: rgba(200, 210, 166, 0.05);
+    --color-text-primary: #3d4829;
+    --color-text-secondary: #5a6b3d;
+    --color-text-muted: #8a9f68;
+    --color-text-accent: #6b7a52;
+    --color-border-primary: rgba(61, 72, 41, 0.15);
+    --color-border-secondary: rgba(61, 72, 41, 0.08);
   }
 }
 
-/* Manual dark mode override */
+/* Manual dark mode override - Darker Sesame tones */
 .dark {
-  --color-bg-primary: #0f0f23;
-  --color-bg-secondary: #1a1a2e;
-  --color-bg-accent: #16213e;
-  --color-bg-surface: rgba(255, 255, 255, 0.1);
-  --color-bg-overlay: rgba(255, 255, 255, 0.05);
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #d1d5db;
-  --color-text-muted: #9ca3af;
-  --color-text-accent: #c4b5fd;
-  --color-border-primary: rgba(255, 255, 255, 0.1);
-  --color-border-secondary: rgba(255, 255, 255, 0.05);
+  --color-bg-primary: #2a2f1f;
+  --color-bg-secondary: #3d4829;
+  --color-bg-accent: #4a5536;
+  --color-bg-surface: rgba(241, 244, 236, 0.1);
+  --color-bg-overlay: rgba(241, 244, 236, 0.05);
+  --color-text-primary: #f1f4ec;
+  --color-text-secondary: #d0ddc0;
+  --color-text-muted: #b8c896;
+  --color-text-accent: #c8d2a6;
+  --color-border-primary: rgba(241, 244, 236, 0.1);
+  --color-border-secondary: rgba(241, 244, 236, 0.05);
 }
 
-/* Manual light mode override */
+/* Manual light mode override - Sesame Inspired */
 .light {
-  --color-bg-primary: #ffffff;
-  --color-bg-secondary: #f8fafc;
-  --color-bg-accent: #f1f5f9;
-  --color-bg-surface: rgba(0, 0, 0, 0.05);
-  --color-bg-overlay: rgba(0, 0, 0, 0.02);
-  --color-text-primary: #1f2937;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #6b7280;
-  --color-text-accent: #7c3aed;
-  --color-border-primary: rgba(0, 0, 0, 0.1);
-  --color-border-secondary: rgba(0, 0, 0, 0.05);
+  --color-bg-primary: #fafafa;
+  --color-bg-secondary: #f7f7f7;
+  --color-bg-accent: #f1f4ec;
+  --color-bg-surface: rgba(200, 210, 166, 0.1);
+  --color-bg-overlay: rgba(200, 210, 166, 0.05);
+  --color-text-primary: #3d4829;
+  --color-text-secondary: #5a6b3d;
+  --color-text-muted: #8a9f68;
+  --color-text-accent: #6b7a52;
+  --color-border-primary: rgba(61, 72, 41, 0.15);
+  --color-border-secondary: rgba(61, 72, 41, 0.08);
 }

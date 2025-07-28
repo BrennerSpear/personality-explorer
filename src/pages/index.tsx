@@ -56,12 +56,12 @@ const QwenVoicePage: NextPage = () => {
       "rounded-xl px-6 py-3 text-white font-medium transition-colors duration-200"
 
     if (isRecording) {
-      return `${baseClass} bg-red-600 cursor-not-allowed`
+      return `${baseClass} bg-error cursor-not-allowed`
     }
     if (isPlaying) {
-      return `${baseClass} bg-yellow-600 cursor-not-allowed`
+      return `${baseClass} bg-warning cursor-not-allowed`
     }
-    return `${baseClass} bg-blue-600 hover:bg-blue-500 active:bg-blue-700`
+    return `${baseClass} bg-primary-600 hover:bg-primary-500 active:bg-primary-700`
   }
 
   return (
@@ -131,7 +131,7 @@ const QwenVoicePage: NextPage = () => {
               {getButtonText()}
             </button>
 
-            <div className="max-w-md text-center text-text-muted">
+            <div className="max-w-md text-center text-text-primary">
               <p className="mb-2">
                 Click the button to start recording, click again to stop.
               </p>
@@ -144,18 +144,18 @@ const QwenVoicePage: NextPage = () => {
           {/* Status Indicators */}
           <div className="flex gap-4 text-sm">
             <div
-              className={`flex items-center gap-2 ${isRecording ? "text-red-500" : "text-text-muted"}`}
+              className={`flex items-center gap-2 ${isRecording ? "text-error" : "text-text-muted"}`}
             >
               <div
-                className={`h-2 w-2 rounded-full ${isRecording ? "animate-pulse bg-red-500" : "bg-border-default"}`}
+                className={`h-2 w-2 rounded-full ${isRecording ? "animate-pulse bg-error" : "bg-border-primary"}`}
               />
               Recording
             </div>
             <div
-              className={`flex items-center gap-2 ${isPlaying ? "text-yellow-500" : "text-text-muted"}`}
+              className={`flex items-center gap-2 ${isPlaying ? "text-warning" : "text-text-muted"}`}
             >
               <div
-                className={`h-2 w-2 rounded-full ${isPlaying ? "animate-pulse bg-yellow-500" : "bg-border-default"}`}
+                className={`h-2 w-2 rounded-full ${isPlaying ? "animate-pulse bg-warning" : "bg-border-primary"}`}
               />
               Playing
             </div>
@@ -189,7 +189,7 @@ const QwenVoicePage: NextPage = () => {
 
           {/* Transcript Display */}
           {transcript && (
-            <div className="mt-8 max-w-2xl rounded-lg border border-border-default bg-bg-secondary p-6">
+            <div className="mt-8 max-w-2xl rounded-lg border border-border-primary bg-bg-secondary p-6">
               <h3 className="mb-3 font-semibold text-text-primary">
                 Transcript
               </h3>
