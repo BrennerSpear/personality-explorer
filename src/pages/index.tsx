@@ -1,6 +1,6 @@
 import type { NextPage } from "next"
 import Head from "next/head"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   ChatParameterPanel,
   type ChatParameters,
@@ -9,6 +9,7 @@ import useVoice from "~/hooks/useVoice"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
+  const [isDarkMode, setIsDarkMode] = useState(true)
   const [chatParameters, setChatParameters] = useState<ChatParameters>({
     temperature: 0.7,
     top_p: 1.0,
@@ -22,6 +23,27 @@ const QwenVoicePage: NextPage = () => {
     transcript,
     sendMessageToModel,
   } = useVoice(chatParameters)
+
+  useEffect(() => {
+    // Check for saved theme preference or default to dark mode
+    const savedTheme = localStorage.getItem("theme")
+    const prefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches
+    const shouldBeDark = savedTheme === "dark" || (!savedTheme && prefersDark)
+
+    setIsDarkMode(shouldBeDark)
+    document.documentElement.classList.toggle("dark", shouldBeDark)
+    document.documentElement.classList.toggle("light", !shouldBeDark)
+  }, [])
+
+  const toggleDarkMode = () => {
+    const newMode = !isDarkMode
+    setIsDarkMode(newMode)
+    localStorage.setItem("theme", newMode ? "dark" : "light")
+    document.documentElement.classList.toggle("dark", newMode)
+    document.documentElement.classList.toggle("light", !newMode)
+  }
 
   const getButtonText = () => {
     if (isRecording) return "Stop Recording"
@@ -49,7 +71,45 @@ const QwenVoicePage: NextPage = () => {
         <meta name="description" content="Qwen2.5-Omni voice chat" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-bg-secondary to-bg-primary">
+      <main className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-bg-secondary to-bg-primary">
+        {/* Dark Mode Toggle */}
+        <button
+          type="button"
+          onClick={toggleDarkMode}
+          className="absolute top-4 right-4 rounded-lg bg-bg-surface p-2 transition-colors hover:bg-bg-overlay"
+          aria-label="Toggle dark mode"
+        >
+          {isDarkMode ? (
+            <svg
+              className="h-6 w-6 text-text-primary"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+              />
+            </svg>
+          ) : (
+            <svg
+              className="h-6 w-6 text-text-primary"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+              />
+            </svg>
+          )}
+        </button>
+
         <div className="container flex flex-col items-center justify-center gap-12 px-4 py-16">
           <div className="flex flex-col items-center gap-4">
             <h1 className="font-extrabold text-5xl text-text-primary tracking-tight sm:text-[5rem]">
@@ -106,7 +166,8 @@ const QwenVoicePage: NextPage = () => {
               type="text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="w-full rounded-md border border-border-default p-2 text-text-primary"
+              className="w-full rounded-md border border-border-primary bg-bg-surface p-2 text-text-primary placeholder:text-text-muted"
+              placeholder="Type a message..."
             />
             <button
               type="button"

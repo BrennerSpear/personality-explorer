@@ -38,27 +38,23 @@ export function ChatParameterPanel({
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 dark:border-gray-700">
+    <div className="rounded-lg border border-border-primary">
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+        className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left transition-colors hover:bg-bg-overlay"
       >
-        <span className="font-medium text-gray-900 dark:text-gray-100">
-          AI Parameters
-        </span>
-        <span className="text-gray-500 dark:text-gray-400">
-          {isExpanded ? "−" : "+"}
-        </span>
+        <span className="font-medium text-text-primary">AI Parameters</span>
+        <span className="text-text-muted">{isExpanded ? "−" : "+"}</span>
       </button>
 
       {isExpanded && (
-        <div className="space-y-4 border-gray-200 border-t px-4 pt-4 pb-4 dark:border-gray-700">
+        <div className="space-y-4 border-border-primary border-t px-4 pt-4 pb-4">
           <div className="flex justify-end">
             <button
               type="button"
               onClick={resetToDefaults}
-              className="text-blue-600 text-xs hover:underline dark:text-blue-400"
+              className="text-primary-600 text-xs hover:underline"
             >
               Reset to defaults
             </button>

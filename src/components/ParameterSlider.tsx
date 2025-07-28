@@ -24,13 +24,10 @@ export function ParameterSlider({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label
-          htmlFor={id}
-          className="font-medium text-gray-700 text-sm dark:text-gray-300"
-        >
+        <label htmlFor={id} className="font-medium text-sm text-text-primary">
           {label}
         </label>
-        <span className="font-mono text-gray-500 text-sm dark:text-gray-400">
+        <span className="font-mono text-sm text-text-muted">
           {formatValue(value)}
         </span>
       </div>
@@ -42,13 +39,9 @@ export function ParameterSlider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="slider h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 dark:bg-gray-700"
+        className="slider h-2 w-full cursor-pointer appearance-none rounded-lg bg-bg-surface"
       />
-      {description && (
-        <p className="text-gray-500 text-xs dark:text-gray-400">
-          {description}
-        </p>
-      )}
+      {description && <p className="text-text-muted text-xs">{description}</p>}
     </div>
   )
 }
