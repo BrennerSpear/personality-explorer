@@ -17,10 +17,12 @@ interface UseVoiceReturn {
   isRecording: boolean
   isPlaying: boolean
   transcript: string
+  conversationId: string
 }
 
 export default function useVoice(
   chatParameters?: ChatParameters,
+  onConversationUpdate?: () => void,
 ): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
@@ -29,6 +31,7 @@ export default function useVoice(
   const [isPlaying, setIsPlaying] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [transcript, setTranscript] = useState("")
+  const [conversationId] = useState(() => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`)
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -111,6 +114,11 @@ export default function useVoice(
       if (done) break
       parser.feed(decoder.decode(value))
     }
+    
+    // Call the callback after receiving the full response
+    if (onConversationUpdate) {
+      onConversationUpdate()
+    }
   }
 
   const startRecording = async () => {
@@ -129,6 +137,7 @@ export default function useVoice(
         )
         const formData = new FormData()
         formData.append("audio", wavBlob, "recording.wav")
+        formData.append("conversationId", conversationId)
         if (chatParameters) {
           formData.append("chatParameters", JSON.stringify(chatParameters))
         }
@@ -157,6 +166,7 @@ export default function useVoice(
   const sendMessageToModel = async (message: string) => {
     const formData = new FormData()
     formData.append("message", message)
+    formData.append("conversationId", conversationId)
     if (chatParameters) {
       formData.append("chatParameters", JSON.stringify(chatParameters))
     }
@@ -173,5 +183,6 @@ export default function useVoice(
     isRecording,
     isPlaying,
     transcript,
+    conversationId,
   }
 }

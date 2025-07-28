@@ -6,6 +6,8 @@ import {
   type ChatParameters,
 } from "~/components/ChatParameterPanel"
 import useVoice from "~/hooks/useVoice"
+import type { Conversation } from "~/utils/kv"
+import { api } from "~/utils/api"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
@@ -22,7 +24,16 @@ const QwenVoicePage: NextPage = () => {
     isPlaying,
     transcript,
     sendMessageToModel,
-  } = useVoice(chatParameters)
+    conversationId,
+  } = useVoice(chatParameters, () => void refetchConversation())
+
+  // Use tRPC query for conversation
+  const { data: conversation, refetch: refetchConversation } = api.conversation.getOrCreate.useQuery(
+    { conversationId },
+    {
+      enabled: !!conversationId,
+    }
+  )
 
   useEffect(() => {
     // Check for saved theme preference or default to dark mode
@@ -187,11 +198,45 @@ const QwenVoicePage: NextPage = () => {
             />
           </div>
 
-          {/* Transcript Display */}
+          {/* Conversation History */}
+          {conversation && conversation.messages.length > 0 && (
+            <div className="mt-8 w-full max-w-2xl rounded-lg border border-border-primary bg-bg-secondary p-6">
+              <h3 className="mb-4 font-semibold text-text-primary">
+                Conversation History
+              </h3>
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {conversation.messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`p-3 rounded-lg ${
+                      msg.type === 'user'
+                        ? 'bg-primary-600/20 ml-4'
+                        : 'bg-bg-overlay mr-4'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-medium text-xs text-text-muted">
+                        {msg.type === 'user' ? 'You' : 'Qwen'}
+                        {msg.audioTranscript && ' (voice)'}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {new Date(msg.timestamp).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <p className="text-text-secondary whitespace-pre-wrap">
+                      {msg.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Current Transcript Display */}
           {transcript && (
             <div className="mt-8 max-w-2xl rounded-lg border border-border-primary bg-bg-secondary p-6">
               <h3 className="mb-3 font-semibold text-text-primary">
-                Transcript
+                Current Response
               </h3>
               <p className="whitespace-pre-wrap text-text-secondary">
                 {transcript}

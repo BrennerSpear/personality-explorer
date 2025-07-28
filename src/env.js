@@ -19,6 +19,8 @@ export const env = createEnv({
     HUME_API_KEY: z.string(),
     COMET_API_KEY: z.string(),
     DASHSCOPE_API_KEY: z.string(),
+    KV_REST_API_URL: z.string(),
+    KV_REST_API_TOKEN: z.string(),
   },
 
   /**
@@ -45,6 +47,8 @@ export const env = createEnv({
     HUME_API_KEY: process.env.HUME_API_KEY,
     COMET_API_KEY: process.env.COMET_API_KEY,
     DASHSCOPE_API_KEY: process.env.DASHSCOPE_API_KEY,
+    KV_REST_API_URL: process.env.KV_REST_API_URL,
+    KV_REST_API_TOKEN: process.env.KV_REST_API_TOKEN,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

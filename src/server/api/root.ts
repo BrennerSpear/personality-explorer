@@ -1,5 +1,6 @@
 import { chatRouter } from "~/server/api/routers/chat"
 import { promptLayerRouter } from "~/server/api/routers/promptLayer"
+import { conversationRouter } from "~/server/api/routers/conversation"
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc"
 
 /**
@@ -10,6 +11,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc"
 export const appRouter = createTRPCRouter({
   promptLayer: promptLayerRouter,
   chat: chatRouter,
+  conversation: conversationRouter,
 })
 
 // export type definition of API
