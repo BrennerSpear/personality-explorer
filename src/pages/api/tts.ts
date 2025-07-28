@@ -1,33 +1,24 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js"
+import type { NextApiRequest, NextApiResponse } from "next"
 import { env } from "~/env"
-
-export const config = {
-  runtime: "edge",
-}
 
 const elevenlabs = new ElevenLabsClient({
   apiKey: env.ELEVEN_LABS_API_KEY,
 })
 
-export default async function handler(req: Request) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+) {
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { "Content-Type": "application/json" },
-    })
+    return res.status(405).json({ error: "Method not allowed" })
   }
 
   try {
-    const { text, voiceId } = await req.json()
+    const { text, voiceId } = req.body
 
     if (!text || !voiceId) {
-      return new Response(
-        JSON.stringify({ error: "Text and voiceId are required" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
+      return res.status(400).json({ error: "Text and voiceId are required" })
     }
 
     console.log("Generating TTS for text:", `${text.substring(0, 100)}...`)
@@ -72,19 +63,9 @@ export default async function handler(req: Request) {
 
     const audioBase64 = Buffer.from(audioBuffer).toString("base64")
 
-    return new Response(JSON.stringify({ audio: audioBase64 }), {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
+    return res.status(200).json({ audio: audioBase64 })
   } catch (error) {
     console.error("TTS error:", error)
-    return new Response(
-      JSON.stringify({ error: "Failed to generate TTS audio" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    )
+    return res.status(500).json({ error: "Failed to generate TTS audio" })
   }
 }

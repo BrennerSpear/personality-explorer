@@ -1,4 +1,4 @@
-import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js"
+import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js"
 import { createOpenRouter } from "@openrouter/ai-sdk-provider"
 import { streamText } from "ai"
 import { z } from "zod"
@@ -9,9 +9,18 @@ const openrouter = createOpenRouter({
   apiKey: env.OPENROUTER_API_KEY,
 })
 
-const elevenlabs = new ElevenLabsClient({
-  apiKey: env.ELEVEN_LABS_API_KEY,
-})
+// Lazy load ElevenLabs to avoid client-side bundling issues
+let elevenlabsClient: ElevenLabsClient | null = null
+
+async function getElevenLabsClient(): Promise<ElevenLabsClient> {
+  if (!elevenlabsClient) {
+    const { ElevenLabsClient } = await import("@elevenlabs/elevenlabs-js")
+    elevenlabsClient = new ElevenLabsClient({
+      apiKey: env.ELEVEN_LABS_API_KEY,
+    })
+  }
+  return elevenlabsClient
+}
 
 export const chatRouter = createTRPCRouter({
   sendMessage: publicProcedure
@@ -275,6 +284,7 @@ export const chatRouter = createTRPCRouter({
               console.log("Using voice ID:", input.voiceId)
 
               // Generate audio from the complete text with speed optimizations
+              const elevenlabs = await getElevenLabsClient()
               audioStream = await elevenlabs.textToSpeech.stream(
                 input.voiceId,
                 {
@@ -371,6 +381,7 @@ export const chatRouter = createTRPCRouter({
       console.log("Fetching 11Labs voices...")
 
       // Get available voices
+      const elevenlabs = await getElevenLabsClient()
       const voices = await elevenlabs.voices.getAll()
 
       console.log("Voices fetched successfully:", voices.voices?.length || 0)
@@ -399,6 +410,7 @@ export const chatRouter = createTRPCRouter({
         const testVoiceId = input.voiceId || "yM93hbw8Qtvdma2wCnJG"
         console.log("Testing voice ID:", testVoiceId)
 
+        const elevenlabs = await getElevenLabsClient()
         const audioStream = await elevenlabs.textToSpeech.stream(testVoiceId, {
           text: "Hello world",
           modelId: "eleven_turbo_v2", // Fastest model for low latency
