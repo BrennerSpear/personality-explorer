@@ -4,6 +4,13 @@ import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
 import { recordAudio, stopMediaStream } from "~/utils/recording"
 import type { ChatCompletionChunkWithAudio } from "~/utils/types"
 
+interface ChatParameters {
+  temperature: number
+  top_p: number
+  presence_penalty: number
+  frequency_penalty: number
+}
+
 interface UseVoiceReturn {
   toggleRecording: () => void
   sendMessageToModel: (message: string) => Promise<void>
@@ -12,7 +19,9 @@ interface UseVoiceReturn {
   transcript: string
 }
 
-export default function useVoice(): UseVoiceReturn {
+export default function useVoice(
+  chatParameters?: ChatParameters,
+): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
   const queueRef = useRef<AudioBuffer[]>([])
@@ -120,6 +129,9 @@ export default function useVoice(): UseVoiceReturn {
         )
         const formData = new FormData()
         formData.append("audio", wavBlob, "recording.wav")
+        if (chatParameters) {
+          formData.append("chatParameters", JSON.stringify(chatParameters))
+        }
         const response = await fetch("/api/voice", {
           method: "POST",
           body: formData,
@@ -145,6 +157,9 @@ export default function useVoice(): UseVoiceReturn {
   const sendMessageToModel = async (message: string) => {
     const formData = new FormData()
     formData.append("message", message)
+    if (chatParameters) {
+      formData.append("chatParameters", JSON.stringify(chatParameters))
+    }
     const response = await fetch("/api/voice", {
       method: "POST",
       body: formData,
