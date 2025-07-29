@@ -1,6 +1,6 @@
 import type { NextPage } from "next"
 import Head from "next/head"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import {
   ChatParameterPanel,
   type ChatParameters,
@@ -13,6 +13,7 @@ import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
   const [isDarkMode, setIsDarkMode] = useState(true)
+  const conversationEndRef = useRef<HTMLDivElement>(null)
   const [chatParameters, setChatParameters] = useState<ChatParameters>({
     temperature: 0.7,
     top_p: 1.0,
@@ -63,6 +64,16 @@ const QwenVoicePage: NextPage = () => {
       onConversationComplete,
     })
   }, [onUserMessageTranscribed, onAssistantChunkReceived, onConversationComplete])
+
+  // Auto-scroll to bottom when conversation updates
+  useEffect(() => {
+    if (conversationEndRef.current) {
+      conversationEndRef.current.scrollIntoView({ 
+        behavior: "smooth",
+        block: "end"
+      })
+    }
+  }, [conversation?.messages])
 
   useEffect(() => {
     // Check for saved theme preference or default to dark mode
@@ -257,6 +268,8 @@ const QwenVoicePage: NextPage = () => {
                     </p>
                   </div>
                 ))}
+                {/* Invisible element to scroll to */}
+                <div ref={conversationEndRef} />
               </div>
             </div>
           )}
