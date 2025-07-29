@@ -10,3 +10,13 @@ export type ChatCompletionChunkWithAudio = ChatCompletionChunk & {
     }
   }>
 }
+
+// Custom event type for user transcribed messages
+export interface UserTranscribedEvent {
+  type: "user_transcribed"
+  message: string
+  isAudio: boolean
+}
+
+// Union type for all possible streaming events
+export type StreamingEvent = ChatCompletionChunkWithAudio | UserTranscribedEvent

@@ -2,7 +2,7 @@ import { createParser } from "eventsource-parser"
 import { useEffect, useRef, useState } from "react"
 import { convertWebMToWAV, decodeBase64Audio } from "~/utils/audioProcessing"
 import { recordAudio, stopMediaStream } from "~/utils/recording"
-import type { ChatCompletionChunkWithAudio } from "~/utils/types"
+import type { StreamingEvent, UserTranscribedEvent } from "~/utils/types"
 
 interface ChatParameters {
   temperature: number
@@ -22,7 +22,6 @@ interface UseVoiceReturn {
   sendMessageToModel: (message: string) => Promise<void>
   isRecording: boolean
   isPlaying: boolean
-  transcript: string
   conversationId: string
 }
 
@@ -36,8 +35,9 @@ export default function useVoice(
   const isPlayingRef = useRef(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
-  const [transcript, setTranscript] = useState("")
-  const [conversationId] = useState(() => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`)
+  const [conversationId] = useState(
+    () => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+  )
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -89,44 +89,46 @@ export default function useVoice(
       onEvent: (event) => {
         if (!event.data) return
         try {
-          const data = JSON.parse(event.data) as ChatCompletionChunkWithAudio
-          
+          const data = JSON.parse(event.data) as StreamingEvent
+
           // Check for user message transcription (custom event type)
-          if ((data as any).type === 'user_transcribed') {
-            const userMessage = (data as any).message
-            if (userMessage && callbacks?.onUserMessageTranscribed) {
-              callbacks.onUserMessageTranscribed(userMessage, (data as any).isAudio || false)
+          if ("type" in data && data.type === "user_transcribed") {
+            const userEvent = data as UserTranscribedEvent
+            if (userEvent.message && callbacks?.onUserMessageTranscribed) {
+              callbacks.onUserMessageTranscribed(
+                userEvent.message,
+                userEvent.isAudio,
+              )
             }
             return
           }
-          
-          const audio = data.choices?.[0]?.delta?.audio
-          if (!audio) return
 
-          if (audio.transcript) {
-            setTranscript((prev) => prev + audio.transcript)
-            // Call chunk callback for real-time conversation display
-            if (callbacks?.onAssistantChunkReceived) {
-              callbacks.onAssistantChunkReceived(audio.transcript)
+          // Handle chat completion chunks
+          if ("choices" in data) {
+            const audio = data.choices?.[0]?.delta?.audio
+            if (!audio) return
+
+            if (audio.transcript) {
+              // Call chunk callback for real-time conversation display
+              if (callbacks?.onAssistantChunkReceived) {
+                callbacks.onAssistantChunkReceived(audio.transcript)
+              }
+            }
+            if (audio.data && audioContextRef.current) {
+              decodeBase64Audio(audio.data, audioContextRef.current)
+                .then((buffer) => {
+                  queueRef.current.push(buffer)
+                  if (!isPlayingRef.current) {
+                    void playQueue()
+                  }
+                })
+                .catch(() => {})
             }
           }
-          if (audio.data && audioContextRef.current) {
-            decodeBase64Audio(audio.data, audioContextRef.current)
-              .then((buffer) => {
-                queueRef.current.push(buffer)
-                if (!isPlayingRef.current) {
-                  void playQueue()
-                }
-              })
-              .catch(console.warn)
-          }
-        } catch (error) {
-          console.error("Error parsing SSE:", error)
-        }
+        } catch (_error) {}
       },
     })
 
-    setTranscript("")
     queueRef.current = []
 
     while (true) {
@@ -134,7 +136,7 @@ export default function useVoice(
       if (done) break
       parser.feed(decoder.decode(value))
     }
-    
+
     // Call the callback after receiving the full response
     if (callbacks?.onConversationComplete) {
       callbacks.onConversationComplete()
@@ -168,8 +170,7 @@ export default function useVoice(
         await handleResponse(response)
       }
       recorder.start()
-    } catch (error) {
-      console.error("Error starting recording:", error)
+    } catch (_error) {
       setIsRecording(false)
     }
   }
@@ -202,7 +203,6 @@ export default function useVoice(
     sendMessageToModel,
     isRecording,
     isPlaying,
-    transcript,
     conversationId,
   }
 }

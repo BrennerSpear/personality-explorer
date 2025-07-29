@@ -9,7 +9,7 @@ export const redis = new Redis({
 export interface ConversationMessage {
   id: string
   timestamp: number
-  type: 'user' | 'assistant'
+  type: "user" | "assistant"
   content: string
   audioTranscript?: boolean
 }
@@ -21,26 +21,32 @@ export interface Conversation {
   messages: ConversationMessage[]
 }
 
-export async function getConversation(conversationId: string): Promise<Conversation | null> {
-  const conversation = await redis.get<Conversation>(`conversation:${conversationId}`)
+export async function getConversation(
+  conversationId: string,
+): Promise<Conversation | null> {
+  const conversation = await redis.get<Conversation>(
+    `conversation:${conversationId}`,
+  )
   return conversation
 }
 
-export async function createConversation(conversationId: string): Promise<Conversation> {
+export async function createConversation(
+  conversationId: string,
+): Promise<Conversation> {
   const conversation: Conversation = {
     id: conversationId,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     messages: [],
   }
-  
+
   await redis.set(`conversation:${conversationId}`, conversation)
   return conversation
 }
 
 export async function addMessageToConversation(
   conversationId: string,
-  message: Omit<ConversationMessage, 'id' | 'timestamp'>
+  message: Omit<ConversationMessage, "id" | "timestamp">,
 ): Promise<ConversationMessage> {
   const conversation = await getConversation(conversationId)
   if (!conversation) {
@@ -60,7 +66,9 @@ export async function addMessageToConversation(
   return newMessage
 }
 
-export async function getOrCreateConversation(conversationId: string): Promise<Conversation> {
+export async function getOrCreateConversation(
+  conversationId: string,
+): Promise<Conversation> {
   const existing = await getConversation(conversationId)
   if (existing) {
     return existing

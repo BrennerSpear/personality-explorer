@@ -1,14 +1,13 @@
 import type { NextPage } from "next"
 import Head from "next/head"
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ChatParameterPanel,
   type ChatParameters,
 } from "~/components/ChatParameterPanel"
-import useVoice from "~/hooks/useVoice"
-import type { Conversation } from "~/utils/kv"
-import { api } from "~/utils/api"
 import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
+import useVoice from "~/hooks/useVoice"
+import { api } from "~/utils/api"
 
 const QwenVoicePage: NextPage = () => {
   const [message, setMessage] = useState("")
@@ -32,18 +31,18 @@ const QwenVoicePage: NextPage = () => {
     toggleRecording,
     isRecording,
     isPlaying,
-    transcript,
     sendMessageToModel,
     conversationId,
   } = useVoice(chatParameters, realtimeCallbacks)
 
-  // Use tRPC query for server conversation  
-  const { data: serverConversation, refetch: refetchConversation } = api.conversation.getOrCreate.useQuery(
-    { conversationId },
-    {
-      enabled: !!conversationId,
-    }
-  )
+  // Use tRPC query for server conversation
+  const { data: serverConversation, refetch: refetchConversation } =
+    api.conversation.getOrCreate.useQuery(
+      { conversationId },
+      {
+        enabled: !!conversationId,
+      },
+    )
 
   // Real-time conversation management
   const {
@@ -63,14 +62,18 @@ const QwenVoicePage: NextPage = () => {
       onAssistantChunkReceived,
       onConversationComplete,
     })
-  }, [onUserMessageTranscribed, onAssistantChunkReceived, onConversationComplete])
+  }, [
+    onUserMessageTranscribed,
+    onAssistantChunkReceived,
+    onConversationComplete,
+  ])
 
   // Auto-scroll to bottom when conversation updates
   useEffect(() => {
     if (conversationEndRef.current) {
-      conversationEndRef.current.scrollIntoView({ 
+      conversationEndRef.current.scrollIntoView({
         behavior: "smooth",
-        block: "end"
+        block: "end",
       })
     }
   }, [conversation?.messages])
@@ -244,26 +247,26 @@ const QwenVoicePage: NextPage = () => {
               <h3 className="mb-4 font-semibold text-text-primary">
                 Conversation History
               </h3>
-              <div className="space-y-3 max-h-96 overflow-y-auto">
+              <div className="max-h-96 space-y-3 overflow-y-auto">
                 {conversation.messages.map((msg) => (
                   <div
                     key={msg.id}
-                    className={`p-3 rounded-lg ${
-                      msg.type === 'user'
-                        ? 'bg-primary-600/20 ml-4'
-                        : 'bg-bg-overlay mr-4'
+                    className={`rounded-lg p-3 ${
+                      msg.type === "user"
+                        ? "ml-4 bg-primary-600/20"
+                        : "mr-4 bg-bg-overlay"
                     }`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-xs text-text-muted">
-                        {msg.type === 'user' ? 'You' : 'Qwen'}
-                        {msg.audioTranscript && ' (voice)'}
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="font-medium text-text-muted text-xs">
+                        {msg.type === "user" ? "You" : "Qwen"}
+                        {msg.audioTranscript && " (voice)"}
                       </span>
-                      <span className="text-xs text-text-muted">
+                      <span className="text-text-muted text-xs">
                         {new Date(msg.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
-                    <p className="text-text-secondary whitespace-pre-wrap">
+                    <p className="whitespace-pre-wrap text-text-secondary">
                       {msg.content}
                     </p>
                   </div>
@@ -273,7 +276,6 @@ const QwenVoicePage: NextPage = () => {
               </div>
             </div>
           )}
-
         </div>
       </main>
     </>
