@@ -1,12 +1,18 @@
 import type { NextPage } from "next"
 import Head from "next/head"
 import { useTheme } from "next-themes"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef, type ComponentRef } from "react"
 import { Toaster } from "sonner"
+import { Mic, MicOff, Phone } from "lucide-react"
+import { Button } from "~/components/ui/button"
 import VoiceInterface from "~/components/voice/VoiceInterface"
+import GenericMessages from "~/components/voice/GenericMessages"
+import MicFFT from "~/components/hume/MicFFT"
+import { adaptHumeMessages, type HumeMessage } from "~/components/voice/adapters/messageAdapter"
 import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
 import useVoice from "~/hooks/useVoice"
 import { api } from "~/utils/api"
+import { useVoice as useHumeVoice, VoiceProvider } from "@humeai/voice-react"
 
 // Hume EVI voice configurations - replace with your actual config IDs
 const HUME_CONFIGS = {
@@ -37,6 +43,189 @@ interface HumeConfig {
   }
 }
 
+// Voice Control Button Component
+interface VoiceControlButtonProps {
+  model: "qwen-omni-turbo" | "qwen2.5-omni-7b" | "hume-evi"
+  humeAuth?: { accessToken: string }
+  configId?: string
+  qwenControls: {
+    toggleRecording: () => void
+    isRecording: boolean
+    isPlaying: boolean
+    sendMessageToModel: (message: string) => void
+    conversationId?: string
+  }
+  conversation?: { messages: unknown[] }
+  isWaitingForResponse?: boolean
+}
+
+// Unified Hume Interface with external controls
+function HumeUnifiedInterface({ accessToken, configId }: { accessToken: string; configId: string }) {
+  return (
+    <div className="w-full max-w-4xl space-y-6">
+      <VoiceProvider
+        onError={(error) => {
+          // Handle errors
+          console.error("Hume Voice Error:", error)
+        }}
+      >
+        {/* External Controls */}
+        <div className="flex justify-center">
+          <HumeControlsButton accessToken={accessToken} configId={configId} />
+        </div>
+
+        {/* Messages Interface */}
+        <div className="relative h-[600px] w-full overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
+          <VoiceInterface
+            provider="hume"
+            accessToken={accessToken}
+            configId={configId}
+            showControls={false}
+            useExternalProvider={true}
+          />
+        </div>
+      </VoiceProvider>
+    </div>
+  )
+}
+
+
+
+function HumeControlsButton({ accessToken, configId }: { accessToken: string; configId: string }) {
+  const { disconnect, status, connect, isMuted, unmute, mute, micFft } = useHumeVoice()
+  const [isDisconnecting, setIsDisconnecting] = useState(false)
+
+  const isConnected = status.value === "connected" && !isDisconnecting
+  const isConnecting = status.value === "connecting"
+  const isRecording = !isMuted && isConnected
+
+  const handleConnect = () => {
+    setIsDisconnecting(false)
+    connect({
+      auth: { type: "accessToken", value: accessToken },
+      configId,
+    })
+  }
+
+  const handleDisconnect = async () => {
+    setIsDisconnecting(true)
+    try {
+      await disconnect()
+    } catch (error) {
+      console.error("Disconnect error:", error)
+    }
+  }
+
+  // Reset disconnecting state when status changes to disconnected
+  useEffect(() => {
+    if (status.value === "disconnected") {
+      setIsDisconnecting(false)
+    }
+  }, [status.value])
+
+  const toggleMute = () => {
+    if (isMuted) {
+      unmute()
+    } else {
+      mute()
+    }
+  }
+
+  if (isConnected) {
+    return (
+      <div className="flex items-center gap-4 rounded-full border border-border-primary/50 bg-bg-surface p-4">
+        <Button
+          className="rounded-full"
+          onClick={toggleMute}
+          variant={isMuted ? "outline" : "default"}
+          size="sm"
+        >
+          {isMuted ? (
+            <MicOff className="size-4" />
+          ) : (
+            <Mic className="size-4" />
+          )}
+        </Button>
+
+        <div className="relative grid h-8 w-48 shrink grow-0">
+          <MicFFT fft={micFft || []} className="fill-current" />
+        </div>
+
+        <Button
+          className="flex items-center gap-1 rounded-full"
+          onClick={handleDisconnect}
+          variant="destructive"
+          size="sm"
+          disabled={isDisconnecting}
+        >
+          <Phone
+            className="size-4 fill-current opacity-50"
+            strokeWidth={0}
+          />
+          <span>{isDisconnecting ? "Disconnecting..." : "End Call"}</span>
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <Button
+      className="flex items-center gap-1.5 rounded-full"
+      onClick={handleConnect}
+      disabled={isConnecting}
+      variant="default"
+    >
+      <Phone
+        className="size-4 fill-current opacity-50"
+        strokeWidth={0}
+      />
+      <span>
+        {isConnecting ? "Connecting..." : "Start Call"}
+      </span>
+    </Button>
+  )
+}
+
+function VoiceControlButton({
+  model,
+  humeAuth,
+  configId,
+  qwenControls,
+  isWaitingForResponse = false,
+}: VoiceControlButtonProps) {
+  // For Hume EVI, we'll create a wrapper that provides the VoiceProvider context
+  if (model === "hume-evi") {
+    return (
+      <HumeExternalControls accessToken={humeAuth?.accessToken || ""} configId={configId || ""} />
+    )
+  }
+
+  // For Qwen models
+  return (
+    <Button
+      className="flex items-center gap-1.5 rounded-full"
+      onClick={qwenControls.toggleRecording}
+      disabled={qwenControls.isPlaying || isWaitingForResponse}
+      variant={qwenControls.isRecording ? "destructive" : "default"}
+    >
+      {qwenControls.isRecording ? (
+        <Mic className="size-4 fill-current" strokeWidth={0} />
+      ) : (
+        <Phone className="size-4 fill-current opacity-50" strokeWidth={0} />
+      )}
+      <span>
+        {qwenControls.isRecording
+          ? "Finish Recording"
+          : isWaitingForResponse
+            ? "Processing..."
+            : qwenControls.isPlaying
+              ? "Playing"
+              : "Record a Message"}
+      </span>
+    </Button>
+  )
+}
+
 const QwenVoicePage: NextPage = () => {
   const { theme, setTheme } = useTheme()
   const [model, setModel] = useState<
@@ -59,6 +248,11 @@ const QwenVoicePage: NextPage = () => {
     presence_penalty: 0.0,
     frequency_penalty: 0.0,
   }
+
+  // State to track if we're waiting for response after recording
+  const [isWaitingForResponse, setIsWaitingForResponse] = useState(false)
+  const [lastMessageCount, setLastMessageCount] = useState(0)
+  const prevRecordingRef = useRef(false)
 
   // First get the conversationId from useVoice
   const [realtimeCallbacks, setRealtimeCallbacks] = useState<{
@@ -133,6 +327,27 @@ const QwenVoicePage: NextPage = () => {
     serverConversation,
     refetchServerConversation: refetchConversation,
   })
+
+  // Track waiting state based on recording and message changes
+  useEffect(() => {
+    const wasRecording = prevRecordingRef.current
+    const isCurrentlyRecording = isRecording
+    const currentMessageCount = conversation?.messages?.length || 0
+
+    // If we just stopped recording and we're not playing, we're waiting for response
+    if (!isCurrentlyRecording && !isPlaying && wasRecording) {
+      setIsWaitingForResponse(true)
+    }
+
+    // If we start playing or the message count increases, we're no longer waiting
+    if (isPlaying || currentMessageCount > lastMessageCount) {
+      setIsWaitingForResponse(false)
+      setLastMessageCount(currentMessageCount)
+    }
+
+    // Update the previous recording state
+    prevRecordingRef.current = isCurrentlyRecording
+  }, [isRecording, isPlaying, conversation?.messages?.length, lastMessageCount])
 
   // Update callbacks when they're available
   useEffect(() => {
@@ -295,7 +510,7 @@ const QwenVoicePage: NextPage = () => {
                 htmlFor="system-prompt"
                 className="mb-1 block font-medium text-sm text-text-secondary"
               >
-                System Prompt
+                System Prompt (editable)
               </label>
               <textarea
                 id="system-prompt"
@@ -358,36 +573,57 @@ const QwenVoicePage: NextPage = () => {
             </div>
           )}
 
-          {/* Unified Voice Interface */}
-          <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
-            {model === "hume-evi" ? (
-              humeAuth?.accessToken ? (
-                <VoiceInterface
-                  provider="hume"
-                  accessToken={humeAuth.accessToken}
-                  configId={HUME_CONFIGS[humeVoice]}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center">
-                  <p className="text-text-secondary">
-                    Loading Hume access token...
-                  </p>
-                </div>
-              )
-            ) : (
-              <VoiceInterface
-                provider="qwen"
-                qwenControls={{
-                  toggleRecording,
-                  isRecording,
-                  isPlaying,
-                  sendMessageToModel,
-                  conversationId,
-                }}
-                qwenMessages={conversation?.messages || []}
+          {/* For Hume EVI, we need a unified component with shared VoiceProvider */}
+          {model === "hume-evi" ? (
+            humeAuth?.accessToken ? (
+              <HumeUnifiedInterface
+                accessToken={humeAuth.accessToken}
+                configId={HUME_CONFIGS[humeVoice]}
               />
-            )}
-          </div>
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <p className="text-text-secondary">
+                  Loading Hume access token...
+                </p>
+              </div>
+            )
+          ) : (
+            <>
+              {/* Voice Controls for Qwen */}
+              <div className="flex w-full max-w-4xl justify-center">
+                <VoiceControlButton
+                  model={model}
+                  humeAuth={humeAuth}
+                  configId={HUME_CONFIGS[humeVoice]}
+                  qwenControls={{
+                    toggleRecording,
+                    isRecording,
+                    isPlaying,
+                    sendMessageToModel,
+                    conversationId,
+                  }}
+                  conversation={conversation}
+                  isWaitingForResponse={isWaitingForResponse}
+                />
+              </div>
+
+              {/* Qwen Voice Interface */}
+              <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
+                <VoiceInterface
+                  provider="qwen"
+                  qwenControls={{
+                    toggleRecording,
+                    isRecording,
+                    isPlaying,
+                    sendMessageToModel,
+                    conversationId,
+                  }}
+                  qwenMessages={conversation?.messages || []}
+                  showControls={false}
+                />
+              </div>
+            </>
+          )}
         </div>
       </main>
       <Toaster />

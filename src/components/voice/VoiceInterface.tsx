@@ -19,6 +19,8 @@ interface HumeVoiceInterfaceProps {
   provider: "hume"
   accessToken: string
   configId: string
+  showControls?: boolean
+  useExternalProvider?: boolean
 }
 
 interface QwenVoiceInterfaceProps {
@@ -26,6 +28,7 @@ interface QwenVoiceInterfaceProps {
   qwenControls: QwenVoiceControls
   qwenMessages: QwenMessage[]
   micFft?: number[]
+  showControls?: boolean
 }
 
 type VoiceInterfaceProps = HumeVoiceInterfaceProps | QwenVoiceInterfaceProps
@@ -33,9 +36,27 @@ type VoiceInterfaceProps = HumeVoiceInterfaceProps | QwenVoiceInterfaceProps
 function HumeVoiceInterface({
   accessToken,
   configId,
+  showControls = true,
+  useExternalProvider = false,
 }: Omit<HumeVoiceInterfaceProps, "provider">) {
   const timeout = useRef<number | null>(null)
   const ref = useRef<ComponentRef<typeof GenericMessages> | null>(null)
+
+  const content = (
+    <>
+      <HumeMessages ref={ref} showControls={showControls} />
+      {showControls && <HumeControls accessToken={accessToken} configId={configId} />}
+    </>
+  )
+
+  if (useExternalProvider) {
+    // Don't create our own VoiceProvider, use the external one
+    return (
+      <div className="relative flex h-full w-full grow flex-col overflow-hidden">
+        {content}
+      </div>
+    )
+  }
 
   return (
     <div className="relative flex h-full w-full grow flex-col overflow-hidden">
@@ -60,8 +81,7 @@ function HumeVoiceInterface({
           toast.error(error.message)
         }}
       >
-        <HumeMessages ref={ref} />
-        <HumeControls accessToken={accessToken} configId={configId} />
+        {content}
       </VoiceProvider>
     </div>
   )
@@ -69,8 +89,10 @@ function HumeVoiceInterface({
 
 function HumeMessages({
   ref,
+  showControls = true,
 }: {
   ref: React.Ref<ComponentRef<typeof GenericMessages>>
+  showControls?: boolean
 }) {
   const { messages } = useVoice()
 
@@ -81,7 +103,7 @@ function HumeMessages({
   const adaptedMessages = adaptHumeMessages(humeMessages)
 
   return (
-    <GenericMessages ref={ref} messages={adaptedMessages} showEmotions={true} />
+    <GenericMessages ref={ref} messages={adaptedMessages} showEmotions={true} showControls={showControls} />
   )
 }
 
@@ -128,6 +150,7 @@ function QwenVoiceInterface({
   qwenControls,
   qwenMessages,
   micFft = [],
+  showControls = true,
 }: Omit<QwenVoiceInterfaceProps, "provider">) {
   const ref = useRef<ComponentRef<typeof GenericMessages> | null>(null)
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false)
@@ -175,13 +198,16 @@ function QwenVoiceInterface({
         messages={messagesWithThinking}
         showEmotions={false}
         isWaitingForResponse={isWaitingForResponse}
+        showControls={showControls}
       />
-      <GenericControls
-        controls={adaptedControls}
-        showMicFFT={false}
-        isWaitingForResponse={isWaitingForResponse}
-        provider="qwen"
-      />
+      {showControls && (
+        <GenericControls
+          controls={adaptedControls}
+          showMicFFT={false}
+          isWaitingForResponse={isWaitingForResponse}
+          provider="qwen"
+        />
+      )}
     </div>
   )
 }

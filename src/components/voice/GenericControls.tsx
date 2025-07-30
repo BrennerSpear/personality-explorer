@@ -37,8 +37,8 @@ export default function GenericControls({
   return (
     <div
       className={cn(
-        "absolute bottom-0 left-0 flex w-full items-center justify-center p-4 pb-6",
-        "bg-gradient-to-t from-bg-surface via-bg-surface/90 to-transparent",
+        "absolute top-0 left-0 flex w-full items-center justify-center p-4 pt-6",
+        "bg-gradient-to-b from-bg-surface via-bg-surface/90 to-transparent",
         className,
       )}
     >
