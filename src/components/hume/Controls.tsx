@@ -12,8 +12,8 @@ export default function Controls() {
   return (
     <div
       className={cn(
-        "fixed bottom-0 left-0 flex w-full items-center justify-center p-4 pb-6",
-        "bg-gradient-to-t from-card via-card/90 to-card/0",
+        "absolute bottom-0 left-0 flex w-full items-center justify-center p-4 pb-6",
+        "bg-gradient-to-t from-bg-surface via-bg-surface/90 to-transparent",
       )}
     >
       <AnimatePresence>
@@ -32,7 +32,7 @@ export default function Controls() {
               opacity: 0,
             }}
             className={
-              "flex items-center gap-4 rounded-full border border-border/50 bg-card p-4"
+              "flex items-center gap-4 rounded-full border border-border-primary/50 bg-bg-surface p-4"
             }
           >
             <Toggle

@@ -281,7 +281,7 @@ const QwenVoicePage: NextPage = () => {
           {/* Conditional Interface Rendering */}
           {model === "hume-evi" ? (
             // Hume EVI Interface
-            <div className="h-[600px] w-full max-w-4xl">
+            <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
               {humeAuth?.accessToken ? (
                 <HumeChat
                   accessToken={humeAuth.accessToken}

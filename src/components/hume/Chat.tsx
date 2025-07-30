@@ -18,7 +18,7 @@ export default function HumeChat({
   return (
     <div
       className={
-        "relative mx-auto flex h-[0px] w-full grow flex-col overflow-hidden"
+        "relative mx-auto flex h-full w-full grow flex-col overflow-hidden"
       }
     >
       <VoiceProvider

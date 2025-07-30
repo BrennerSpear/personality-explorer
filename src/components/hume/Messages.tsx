@@ -30,8 +30,7 @@ const Messages = forwardRef<
                   key={msg.type + index}
                   className={cn(
                     "w-[80%]",
-                    "bg-card",
-                    "rounded-xl border border-border",
+                    "rounded-xl border border-border-primary bg-bg-surface",
                     msg.type === "user_message" ? "ml-auto" : "",
                   )}
                   initial={{
