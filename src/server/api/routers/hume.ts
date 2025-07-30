@@ -46,7 +46,6 @@ export const humeRouter = createTRPCRouter({
     .input(
       z.object({
         configId: z.string(),
-        version: z.number().optional(),
       }),
     )
     .query(async ({ input }) => {
@@ -57,9 +56,8 @@ export const humeRouter = createTRPCRouter({
       }
 
       try {
-        // Use version 1 as default if not specified
-        const version = input.version ?? 1
-        const url = `https://api.hume.ai/v0/evi/configs/${input.configId}/version/${version}`
+        // Use the list-configs endpoint to get the latest version
+        const url = `https://api.hume.ai/v0/evi/configs/${input.configId}?restrict_to_most_recent=true&page_size=1`
 
         const response = await fetch(url, {
           method: "GET",
@@ -76,8 +74,14 @@ export const humeRouter = createTRPCRouter({
           )
         }
 
-        const configData = await response.json()
-        return configData
+        const listResponse = await response.json()
+
+        // Extract the first (and only) config from the paginated response
+        if (listResponse.configs_page?.length > 0) {
+          return listResponse.configs_page[0]
+        } else {
+          throw new Error(`Config not found: ${input.configId}`)
+        }
       } catch (error) {
         console.error("Failed to fetch Hume config:", error)
         throw new Error(

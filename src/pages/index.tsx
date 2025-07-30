@@ -13,6 +13,7 @@ const HUME_CONFIGS = {
   Stanley: "768d0950-66a1-401d-8b44-4fe3648e0d74",
   Vince: "f2e54a6e-680a-4931-8553-68099581846b",
   Quark: "f3358608-6b8f-4faf-9c14-4c0fb8ddce93",
+  Iris: "7893ce24-35af-4fc1-86e7-c0205e25b622",
 } as const
 
 const QwenVoicePage: NextPage = () => {
@@ -23,7 +24,9 @@ const QwenVoicePage: NextPage = () => {
   const [voice, setVoice] = useState<"Cherry" | "Ethan" | "Serena" | "Chelsie">(
     "Chelsie",
   )
-  const [humeVoice, setHumeVoice] = useState<"Stanley" | "Vince">("Stanley")
+  const [humeVoice, setHumeVoice] = useState<"Stanley" | "Vince" | "Quark">(
+    "Stanley",
+  )
   const [systemPrompt, setSystemPrompt] = useState(
     "You are a pastry chef. you love cookies. you hate pizza",
   )
@@ -71,11 +74,29 @@ const QwenVoicePage: NextPage = () => {
     enabled: model === "hume-evi",
   })
 
-  // Get config information for the selected Hume voice
-  const { data: humeConfig } = api.hume.getConfigById.useQuery(
-    { configId: HUME_CONFIGS[humeVoice] },
-    { enabled: model === "hume-evi" && !!HUME_CONFIGS[humeVoice] },
+  // Pre-fetch all Hume configs (don't block anything)
+  const stanleyConfig = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS.Stanley },
+    { enabled: !!HUME_CONFIGS.Stanley },
   )
+  const vinceConfig = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS.Vince },
+    { enabled: !!HUME_CONFIGS.Vince },
+  )
+  const quarkConfig = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS.Quark },
+    { enabled: !!HUME_CONFIGS.Quark },
+  )
+
+  // Get the currently selected config
+  const currentHumeConfig =
+    humeVoice === "Stanley"
+      ? stanleyConfig.data
+      : humeVoice === "Vince"
+        ? vinceConfig.data
+        : humeVoice === "Quark"
+          ? quarkConfig.data
+          : null
 
   // Real-time conversation management
   const {
@@ -200,7 +221,7 @@ const QwenVoicePage: NextPage = () => {
                 htmlFor="voice-select"
                 className="mb-1 block font-medium text-sm text-text-secondary"
               >
-                Voice
+                {model === "hume-evi" ? "Personality" : "Voice"}
               </label>
               {model === "hume-evi" ? (
                 <select
@@ -213,6 +234,7 @@ const QwenVoicePage: NextPage = () => {
                 >
                   <option value="Stanley">Stanley</option>
                   <option value="Vince">Vince</option>
+                  <option value="Quark">Quark</option>
                 </select>
               ) : (
                 <select
@@ -259,18 +281,46 @@ const QwenVoicePage: NextPage = () => {
             </div>
           )}
 
-          {/* Hume Config Debug Info */}
-          {model === "hume-evi" && humeConfig && (
-            <details className="w-full max-w-2xl">
-              <summary className="cursor-pointer font-medium text-sm text-text-secondary hover:text-text-primary">
-                Hume Config Information ({humeVoice})
-              </summary>
-              <div className="mt-2 rounded-md border border-border-primary bg-bg-surface p-3">
-                <pre className="overflow-auto text-text-primary text-xs">
-                  {JSON.stringify(humeConfig, null, 2)}
-                </pre>
+          {/* Hume Config Information */}
+          {model === "hume-evi" && currentHumeConfig && (
+            <div className="w-full max-w-2xl space-y-4 rounded-lg border border-border-primary bg-bg-surface p-4">
+              <div className="space-y-3">
+                {/* Voice and Language Model in two columns */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="mb-1 block font-medium text-sm text-text-secondary">
+                      Voice
+                    </div>
+                    <p className="text-text-primary">
+                      {currentHumeConfig.voice?.name || humeVoice}
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 block font-medium text-sm text-text-secondary">
+                      Language Model
+                    </div>
+                    <p className="text-text-primary">
+                      {currentHumeConfig.language_model?.model_resource &&
+                        `${currentHumeConfig.language_model.model_resource}`}{" "}
+                    </p>
+                  </div>
+                </div>
+
+                {/* System Prompt full width */}
+                <div>
+                  <div className="mb-1 block font-medium text-sm text-text-secondary">
+                    System Prompt
+                  </div>
+                  <div className="max-h-32 overflow-y-auto rounded-md bg-bg-primary p-3">
+                    <p className="whitespace-pre-wrap text-sm text-text-primary leading-relaxed">
+                      {currentHumeConfig.prompt?.text ||
+                        "No system prompt configured"}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </details>
+            </div>
           )}
 
           {/* Unified Voice Interface */}
