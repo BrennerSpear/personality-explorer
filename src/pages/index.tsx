@@ -12,7 +12,7 @@ import { api } from "~/utils/api"
 const HUME_CONFIGS = {
   Stanley: "768d0950-66a1-401d-8b44-4fe3648e0d74",
   Vince: "f2e54a6e-680a-4931-8553-68099581846b",
-  // "voice-3": "HUME_CONFIG_3",
+  Quark: "f3358608-6b8f-4faf-9c14-4c0fb8ddce93",
 } as const
 
 const QwenVoicePage: NextPage = () => {
@@ -70,6 +70,12 @@ const QwenVoicePage: NextPage = () => {
   const { data: humeAuth } = api.hume.getAccessToken.useQuery(undefined, {
     enabled: model === "hume-evi",
   })
+
+  // Get config information for the selected Hume voice
+  const { data: humeConfig } = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS[humeVoice] },
+    { enabled: model === "hume-evi" && !!HUME_CONFIGS[humeVoice] },
+  )
 
   // Real-time conversation management
   const {
@@ -251,6 +257,20 @@ const QwenVoicePage: NextPage = () => {
                 rows={3}
               />
             </div>
+          )}
+
+          {/* Hume Config Debug Info */}
+          {model === "hume-evi" && humeConfig && (
+            <details className="w-full max-w-2xl">
+              <summary className="cursor-pointer font-medium text-sm text-text-secondary hover:text-text-primary">
+                Hume Config Information ({humeVoice})
+              </summary>
+              <div className="mt-2 rounded-md border border-border-primary bg-bg-surface p-3">
+                <pre className="overflow-auto text-text-primary text-xs">
+                  {JSON.stringify(humeConfig, null, 2)}
+                </pre>
+              </div>
+            </details>
           )}
 
           {/* Unified Voice Interface */}
