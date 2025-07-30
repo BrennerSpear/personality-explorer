@@ -27,6 +27,8 @@ interface UseVoiceReturn {
 
 export default function useVoice(
   chatParameters?: ChatParameters,
+  model?: "qwen-omni-turbo" | "qwen2.5-omni-7b",
+  voice?: "Cherry" | "Ethan" | "Serena" | "Chelsie",
   callbacks?: UseVoiceCallbacks,
 ): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
@@ -161,7 +163,14 @@ export default function useVoice(
         formData.append("audio", wavBlob, "recording.wav")
         formData.append("conversationId", conversationId)
         if (chatParameters) {
-          formData.append("chatParameters", JSON.stringify(chatParameters))
+          formData.append(
+            "chatParameters",
+            JSON.stringify({
+              ...chatParameters,
+              model,
+              voice,
+            }),
+          )
         }
         const response = await fetch("/api/voice", {
           method: "POST",
@@ -189,7 +198,14 @@ export default function useVoice(
     formData.append("message", message)
     formData.append("conversationId", conversationId)
     if (chatParameters) {
-      formData.append("chatParameters", JSON.stringify(chatParameters))
+      formData.append(
+        "chatParameters",
+        JSON.stringify({
+          ...chatParameters,
+          model,
+          voice,
+        }),
+      )
     }
     const response = await fetch("/api/voice", {
       method: "POST",

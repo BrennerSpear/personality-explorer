@@ -204,8 +204,7 @@ export default async function handler(
         ]
 
     const stream = (await client.chat.completions.create({
-      model: "qwen-omni-turbo",
-      // model: "qwen2.5-omni-7b",
+      model: chatParameters.model || "qwen-omni-turbo",
       stream: true,
       stream_options: {
         include_usage: true,
@@ -213,7 +212,7 @@ export default async function handler(
 
       modalities: ["audio", "text"],
       audio: {
-        voice: "Chelsie", // Cherry, Ethan, Serena, Chelsie is available
+        voice: chatParameters.voice || "Chelsie",
         format: "wav",
       },
       messages,
