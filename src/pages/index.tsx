@@ -16,6 +16,27 @@ const HUME_CONFIGS = {
   Iris: "7893ce24-35af-4fc1-86e7-c0205e25b622",
 } as const
 
+// Derive the available Hume voices from the config keys
+type HumeVoice = keyof typeof HUME_CONFIGS
+const humeVoices = Object.keys(HUME_CONFIGS) as HumeVoice[]
+
+// Basic interface for Hume config structure
+interface HumeConfig {
+  name?: string
+  version?: number
+  voice?: {
+    name?: string
+    provider?: string
+  }
+  language_model?: {
+    model_resource?: string
+    model_provider?: string
+  }
+  prompt?: {
+    text?: string
+  }
+}
+
 const QwenVoicePage: NextPage = () => {
   const { theme, setTheme } = useTheme()
   const [model, setModel] = useState<
@@ -24,8 +45,8 @@ const QwenVoicePage: NextPage = () => {
   const [voice, setVoice] = useState<"Cherry" | "Ethan" | "Serena" | "Chelsie">(
     "Chelsie",
   )
-  const [humeVoice, setHumeVoice] = useState<"Stanley" | "Vince" | "Quark">(
-    "Stanley",
+  const [humeVoice, setHumeVoice] = useState<HumeVoice>(
+    humeVoices[0] ?? "Stanley",
   )
   const [systemPrompt, setSystemPrompt] = useState(
     "You are a pastry chef. you love cookies. you hate pizza",
@@ -87,16 +108,20 @@ const QwenVoicePage: NextPage = () => {
     { configId: HUME_CONFIGS.Quark },
     { enabled: !!HUME_CONFIGS.Quark },
   )
+  const irisConfig = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS.Iris },
+    { enabled: !!HUME_CONFIGS.Iris },
+  )
 
   // Get the currently selected config
-  const currentHumeConfig =
-    humeVoice === "Stanley"
-      ? stanleyConfig.data
-      : humeVoice === "Vince"
-        ? vinceConfig.data
-        : humeVoice === "Quark"
-          ? quarkConfig.data
-          : null
+  const humeConfigMap = {
+    Stanley: stanleyConfig.data,
+    Vince: vinceConfig.data,
+    Quark: quarkConfig.data,
+    Iris: irisConfig.data,
+  } as const
+
+  const currentHumeConfig = humeConfigMap[humeVoice] || null
 
   // Real-time conversation management
   const {
@@ -232,9 +257,11 @@ const QwenVoicePage: NextPage = () => {
                   }
                   className="w-full rounded-md border border-border-primary bg-bg-surface px-3 py-2 text-sm text-text-primary"
                 >
-                  <option value="Stanley">Stanley</option>
-                  <option value="Vince">Vince</option>
-                  <option value="Quark">Quark</option>
+                  {humeVoices.map((voice) => (
+                    <option key={voice} value={voice}>
+                      {voice}
+                    </option>
+                  ))}
                 </select>
               ) : (
                 <select
@@ -292,7 +319,8 @@ const QwenVoicePage: NextPage = () => {
                       Voice
                     </div>
                     <p className="text-text-primary">
-                      {currentHumeConfig.voice?.name || humeVoice}
+                      {(currentHumeConfig as HumeConfig)?.voice?.name ||
+                        humeVoice}
                     </p>
                   </div>
 
@@ -301,8 +329,15 @@ const QwenVoicePage: NextPage = () => {
                       Language Model
                     </div>
                     <p className="text-text-primary">
-                      {currentHumeConfig.language_model?.model_resource &&
-                        `${currentHumeConfig.language_model.model_resource}`}{" "}
+                      {(currentHumeConfig as HumeConfig)?.language_model
+                        ?.model_resource &&
+                        `${(currentHumeConfig as HumeConfig)?.language_model?.model_resource}`}{" "}
+                      (
+                      {(
+                        (currentHumeConfig as HumeConfig)?.language_model
+                          ?.model_provider || "Default"
+                      ).toLowerCase()}
+                      )
                     </p>
                   </div>
                 </div>
@@ -314,7 +349,7 @@ const QwenVoicePage: NextPage = () => {
                   </div>
                   <div className="max-h-32 overflow-y-auto rounded-md bg-bg-primary p-3">
                     <p className="whitespace-pre-wrap text-sm text-text-primary leading-relaxed">
-                      {currentHumeConfig.prompt?.text ||
+                      {(currentHumeConfig as HumeConfig)?.prompt?.text ||
                         "No system prompt configured"}
                     </p>
                   </div>

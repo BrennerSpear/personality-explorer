@@ -30,18 +30,6 @@ export const humeRouter = createTRPCRouter({
     }
   }),
 
-  getConfigs: publicProcedure.query(() => {
-    // Placeholder for Hume voice configurations
-    // You can replace these with your actual config IDs
-    return {
-      configs: [
-        { id: "config-1", name: "Voice 1", configId: "HUME_CONFIG_1" },
-        { id: "config-2", name: "Voice 2", configId: "HUME_CONFIG_2" },
-        { id: "config-3", name: "Voice 3", configId: "HUME_CONFIG_3" },
-      ],
-    }
-  }),
-
   getConfigById: publicProcedure
     .input(
       z.object({
@@ -76,12 +64,7 @@ export const humeRouter = createTRPCRouter({
 
         const listResponse = await response.json()
 
-        // Extract the first (and only) config from the paginated response
-        if (listResponse.configs_page?.length > 0) {
-          return listResponse.configs_page[0]
-        } else {
-          throw new Error(`Config not found: ${input.configId}`)
-        }
+        return listResponse.configs_page[0]
       } catch (error) {
         console.error("Failed to fetch Hume config:", error)
         throw new Error(
