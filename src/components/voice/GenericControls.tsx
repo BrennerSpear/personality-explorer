@@ -11,6 +11,7 @@ interface GenericControlsProps {
   showMicFFT?: boolean
   className?: string
   isWaitingForResponse?: boolean
+  provider?: "hume" | "qwen"
 }
 
 export default function GenericControls({
@@ -18,6 +19,7 @@ export default function GenericControls({
   showMicFFT = true,
   className,
   isWaitingForResponse = false,
+  provider = "qwen",
 }: GenericControlsProps) {
   const {
     isConnected,
@@ -151,7 +153,9 @@ export default function GenericControls({
                       ? "Start Recording"
                       : isWaitingForResponse
                         ? "Processing..."
-                        : "Record a Message"}
+                        : provider === "hume"
+                          ? "Start Call"
+                          : "Record a Message"}
               </span>
             </Button>
           </motion.div>

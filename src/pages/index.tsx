@@ -101,7 +101,7 @@ const QwenVoicePage: NextPage = () => {
         <title>Voice Chat - Personality Explorer</title>
         <meta
           name="description"
-          content="Multi-model voice chat with Qwen and Hume EVI"
+          content="Speech-to-speech chat with Qwen and Hume"
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -150,7 +150,7 @@ const QwenVoicePage: NextPage = () => {
               Voice Chat
             </h1>
             <p className="text-text-secondary text-xl">
-              Multi-model voice chat with Qwen and Hume EVI
+              Speech-to-speech chat with Qwen and Hume
             </p>
           </div>
 
@@ -181,7 +181,7 @@ const QwenVoicePage: NextPage = () => {
               >
                 <option value="qwen-omni-turbo">Qwen Omni Turbo</option>
                 <option value="qwen2.5-omni-7b">Qwen 2.5 Omni 7B</option>
-                <option value="hume-evi">Hume EVI</option>
+                <option value="hume-evi">Hume EVI 3</option>
               </select>
             </div>
 

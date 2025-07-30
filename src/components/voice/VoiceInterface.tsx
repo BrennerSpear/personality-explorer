@@ -119,7 +119,9 @@ function HumeControls({
     unmute: () => unmute(),
   }
 
-  return <GenericControls controls={controls} showMicFFT={true} />
+  return (
+    <GenericControls controls={controls} showMicFFT={true} provider="hume" />
+  )
 }
 
 function QwenVoiceInterface({
@@ -178,6 +180,7 @@ function QwenVoiceInterface({
         controls={adaptedControls}
         showMicFFT={false}
         isWaitingForResponse={isWaitingForResponse}
+        provider="qwen"
       />
     </div>
   )
