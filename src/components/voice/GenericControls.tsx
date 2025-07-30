@@ -10,12 +10,14 @@ interface GenericControlsProps {
   controls: UnifiedVoiceControls
   showMicFFT?: boolean
   className?: string
+  isWaitingForResponse?: boolean
 }
 
 export default function GenericControls({
   controls,
   showMicFFT = true,
   className,
+  isWaitingForResponse = false,
 }: GenericControlsProps) {
   const {
     isConnected,
@@ -127,15 +129,12 @@ export default function GenericControls({
                   // Error handling could be added here
                 })
               }}
-              disabled={isConnecting || isPlaying}
+              disabled={isConnecting || isPlaying || isWaitingForResponse}
               variant={isRecording ? "destructive" : "default"}
             >
               <span>
                 {isRecording ? (
-                  <Mic
-                    className="size-4 fill-current text-red-500"
-                    strokeWidth={0}
-                  />
+                  <Mic className="size-4 fill-current" strokeWidth={0} />
                 ) : (
                   <Phone
                     className="size-4 fill-current opacity-50"
@@ -150,7 +149,9 @@ export default function GenericControls({
                     ? "Finish Recording"
                     : isPlaying
                       ? "Start Recording"
-                      : "Record a Message"}
+                      : isWaitingForResponse
+                        ? "Processing..."
+                        : "Record a Message"}
               </span>
             </Button>
           </motion.div>

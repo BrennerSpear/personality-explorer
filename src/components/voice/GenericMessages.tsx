@@ -9,12 +9,16 @@ interface GenericMessagesProps {
   messages: UnifiedMessage[]
   showEmotions?: boolean
   className?: string
+  isWaitingForResponse?: boolean
 }
 
 const GenericMessages = forwardRef<
   ComponentRef<typeof motion.div>,
   GenericMessagesProps
->(function GenericMessages({ messages, showEmotions = false, className }, ref) {
+>(function GenericMessages(
+  { messages, showEmotions = false, className, isWaitingForResponse = false },
+  ref,
+) {
   return (
     <motion.div
       layoutScroll
@@ -31,20 +35,24 @@ const GenericMessages = forwardRef<
               msg.type === "assistant_message" ||
               msg.type === "thinking"
             ) {
+              const isUserMessage = msg.type === "user_message"
+              const shouldGrayOut = isUserMessage && isWaitingForResponse
+
               return (
                 <motion.div
                   key={msg.id}
                   className={cn(
                     "w-[80%]",
                     "rounded-xl border border-border-primary bg-bg-surface",
-                    msg.type === "user_message" ? "ml-auto" : "",
+                    isUserMessage ? "ml-auto" : "",
+                    shouldGrayOut ? "pointer-events-none opacity-50" : "",
                   )}
                   initial={{
                     opacity: 0,
                     y: 10,
                   }}
                   animate={{
-                    opacity: 1,
+                    opacity: shouldGrayOut ? 0.5 : 1,
                     y: 0,
                   }}
                   exit={{

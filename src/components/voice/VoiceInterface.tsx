@@ -172,8 +172,13 @@ function QwenVoiceInterface({
         ref={ref}
         messages={messagesWithThinking}
         showEmotions={false}
+        isWaitingForResponse={isWaitingForResponse}
       />
-      <GenericControls controls={adaptedControls} showMicFFT={false} />
+      <GenericControls
+        controls={adaptedControls}
+        showMicFFT={false}
+        isWaitingForResponse={isWaitingForResponse}
+      />
     </div>
   )
 }
