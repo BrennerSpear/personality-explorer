@@ -170,10 +170,10 @@ function HumeControlsButton({ accessToken, configId }: { accessToken: string; co
 
   return (
     <Button
-      className="flex items-center gap-1.5 rounded-full"
+      className="flex items-center gap-1.5 rounded-full border border-border-primary"
       onClick={handleConnect}
       disabled={isConnecting}
-      variant="default"
+      variant="outline"
     >
       <Phone
         className="size-4 fill-current opacity-50"
@@ -203,10 +203,10 @@ function VoiceControlButton({
   // For Qwen models
   return (
     <Button
-      className="flex items-center gap-1.5 rounded-full"
+      className="flex items-center gap-1.5 rounded-full border border-border-primary"
       onClick={qwenControls.toggleRecording}
       disabled={qwenControls.isPlaying || isWaitingForResponse}
-      variant={qwenControls.isRecording ? "destructive" : "default"}
+      variant={qwenControls.isRecording ? "destructive" : "outline"}
     >
       {qwenControls.isRecording ? (
         <Mic className="size-4 fill-current" strokeWidth={0} />
