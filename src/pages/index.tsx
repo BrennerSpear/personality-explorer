@@ -418,7 +418,7 @@ const QwenVoicePage: NextPage = () => {
         <div className="container flex flex-col items-center justify-center gap-12 px-4 py-16">
           <div className="flex flex-col items-center gap-4">
             <h1 className="font-extrabold text-5xl text-text-primary tracking-tight sm:text-[5rem]">
-              Speech to speech
+              Speech to Speech
             </h1>
             <p className="text-text-secondary text-xl">
               Chat with Qwen and Hume

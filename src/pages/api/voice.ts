@@ -119,7 +119,6 @@ export default async function handler(
     // Store user message in KV (use transcript if available, otherwise text input)
     const userMessage = userTranscript || message
     if (userMessage) {
-      const _kvStoreStart = Date.now()
       await addMessageToConversation(conversationId, {
         type: "user",
         content: userMessage,

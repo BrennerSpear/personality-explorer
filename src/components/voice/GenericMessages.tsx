@@ -80,7 +80,6 @@ const GenericMessages = forwardRef<
                       )}
                     >
                       {msg.message.role}
-                      {msg.audioTranscript && " (voice)"}
                     </div>
                     <div
                       className={cn(
