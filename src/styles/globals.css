@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   /* Primary Colors - Sesame Sage Green Palette */
@@ -57,26 +56,9 @@
   --color-border-secondary: rgba(241, 244, 236, 0.05);
 }
 
-/* Manual light mode override using .light class */
-.light {
-  --color-bg-primary: #fafafa;
-  --color-bg-secondary: #f7f7f7;
-  --color-bg-accent: #f1f4ec;
-  --color-bg-surface: rgba(200, 210, 166, 0.1);
-  --color-bg-overlay: rgba(200, 210, 166, 0.05);
-
-  --color-text-primary: #3d4829;
-  --color-text-secondary: #5a6b3d;
-  --color-text-muted: #8a9f68;
-  --color-text-accent: #6b7a52;
-
-  --color-border-primary: rgba(61, 72, 41, 0.15);
-  --color-border-secondary: rgba(61, 72, 41, 0.08);
-}
-
-/* Media query for system preference - this will be overridden by manual classes */
+/* Media query for system preference when no manual theme is set */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) {
+  :root:not(.light):not(.dark) {
     --color-bg-primary: #2a2f1f;
     --color-bg-secondary: #3d4829;
     --color-bg-accent: #4a5536;

@@ -1,5 +1,6 @@
 import type { NextPage } from "next"
 import Head from "next/head"
+import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
 import { Toaster } from "sonner"
 import VoiceInterface from "~/components/voice/VoiceInterface"
@@ -15,7 +16,7 @@ const HUME_CONFIGS = {
 } as const
 
 const QwenVoicePage: NextPage = () => {
-  const [isDarkMode, setIsDarkMode] = useState(true)
+  const { theme, setTheme } = useTheme()
   const [model, setModel] = useState<
     "qwen-omni-turbo" | "qwen2.5-omni-7b" | "hume-evi"
   >("qwen-omni-turbo")
@@ -90,25 +91,8 @@ const QwenVoicePage: NextPage = () => {
     onConversationComplete,
   ])
 
-  useEffect(() => {
-    // Check for saved theme preference or default to dark mode
-    const savedTheme = localStorage.getItem("theme")
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)",
-    ).matches
-    const shouldBeDark = savedTheme === "dark" || (!savedTheme && prefersDark)
-
-    setIsDarkMode(shouldBeDark)
-    document.documentElement.classList.toggle("dark", shouldBeDark)
-    document.documentElement.classList.toggle("light", !shouldBeDark)
-  }, [])
-
-  const toggleDarkMode = () => {
-    const newMode = !isDarkMode
-    setIsDarkMode(newMode)
-    localStorage.setItem("theme", newMode ? "dark" : "light")
-    document.documentElement.classList.toggle("dark", newMode)
-    document.documentElement.classList.toggle("light", !newMode)
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark")
   }
 
   return (
@@ -122,14 +106,14 @@ const QwenVoicePage: NextPage = () => {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <main className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-bg-secondary to-bg-primary">
-        {/* Dark Mode Toggle */}
+        {/* Theme Toggle */}
         <button
           type="button"
-          onClick={toggleDarkMode}
+          onClick={toggleTheme}
           className="absolute top-4 right-4 rounded-lg bg-bg-surface p-2 transition-colors hover:bg-bg-overlay"
-          aria-label="Toggle dark mode"
+          aria-label="Toggle theme"
         >
-          {isDarkMode ? (
+          {theme === "dark" ? (
             <svg
               className="h-6 w-6 text-text-primary"
               fill="none"
