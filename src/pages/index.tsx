@@ -19,11 +19,14 @@ const QwenVoicePage: NextPage = () => {
   const { theme, setTheme } = useTheme()
   const [model, setModel] = useState<
     "qwen-omni-turbo" | "qwen2.5-omni-7b" | "hume-evi"
-  >("qwen-omni-turbo")
+  >("qwen2.5-omni-7b")
   const [voice, setVoice] = useState<"Cherry" | "Ethan" | "Serena" | "Chelsie">(
     "Chelsie",
   )
   const [humeVoice, setHumeVoice] = useState<"Stanley" | "Vince">("Stanley")
+  const [systemPrompt, setSystemPrompt] = useState(
+    "You are a pastry chef. you love cookies. you hate pizza",
+  )
 
   // Chat parameters for Qwen models
   const chatParameters = {
@@ -51,6 +54,7 @@ const QwenVoicePage: NextPage = () => {
     model === "hume-evi" ? "qwen-omni-turbo" : model,
     voice,
     realtimeCallbacks,
+    systemPrompt,
   )
 
   // Use tRPC query for server conversation
@@ -98,7 +102,7 @@ const QwenVoicePage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>Voice Chat - Personality Explorer</title>
+        <title>Personality Explorer</title>
         <meta
           name="description"
           content="Speech-to-speech chat with Qwen and Hume"
@@ -147,10 +151,10 @@ const QwenVoicePage: NextPage = () => {
         <div className="container flex flex-col items-center justify-center gap-12 px-4 py-16">
           <div className="flex flex-col items-center gap-4">
             <h1 className="font-extrabold text-5xl text-text-primary tracking-tight sm:text-[5rem]">
-              Voice Chat
+              Speech to speech
             </h1>
             <p className="text-text-secondary text-xl">
-              Speech-to-speech chat with Qwen and Hume
+              Chat with Qwen and Hume
             </p>
           </div>
 
@@ -228,6 +232,26 @@ const QwenVoicePage: NextPage = () => {
               )}
             </div>
           </div>
+
+          {/* System Prompt for Qwen Models */}
+          {model !== "hume-evi" && (
+            <div className="w-full max-w-2xl">
+              <label
+                htmlFor="system-prompt"
+                className="mb-1 block font-medium text-sm text-text-secondary"
+              >
+                System Prompt
+              </label>
+              <textarea
+                id="system-prompt"
+                value={systemPrompt}
+                onChange={(e) => setSystemPrompt(e.target.value)}
+                className="min-h-[80px] w-full resize-y rounded-md border border-border-primary bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                placeholder="Enter system prompt for the AI assistant..."
+                rows={3}
+              />
+            </div>
+          )}
 
           {/* Unified Voice Interface */}
           <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">

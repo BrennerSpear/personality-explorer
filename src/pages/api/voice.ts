@@ -104,6 +104,7 @@ export default async function handler(
     }
 
     const systemPrompt =
+      fields.systemPrompt?.[0] ||
       "You are a pastry chef. you love cookies. you hate pizza"
 
     const message = fields.message?.[0] || ""

@@ -30,6 +30,7 @@ export default function useVoice(
   model?: "qwen-omni-turbo" | "qwen2.5-omni-7b",
   voice?: "Cherry" | "Ethan" | "Serena" | "Chelsie",
   callbacks?: UseVoiceCallbacks,
+  systemPrompt?: string,
 ): UseVoiceReturn {
   const audioContextRef = useRef<AudioContext | undefined>(undefined)
   const recorderRef = useRef<MediaRecorder | undefined>(undefined)
@@ -162,6 +163,9 @@ export default function useVoice(
         const formData = new FormData()
         formData.append("audio", wavBlob, "recording.wav")
         formData.append("conversationId", conversationId)
+        if (systemPrompt) {
+          formData.append("systemPrompt", systemPrompt)
+        }
         if (chatParameters) {
           formData.append(
             "chatParameters",
@@ -197,6 +201,9 @@ export default function useVoice(
     const formData = new FormData()
     formData.append("message", message)
     formData.append("conversationId", conversationId)
+    if (systemPrompt) {
+      formData.append("systemPrompt", systemPrompt)
+    }
     if (chatParameters) {
       formData.append(
         "chatParameters",
