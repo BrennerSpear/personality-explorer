@@ -1,12 +1,8 @@
 import type { NextPage } from "next"
 import Head from "next/head"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Toaster } from "sonner"
-import {
-  ChatParameterPanel,
-  type ChatParameters,
-} from "~/components/ChatParameterPanel"
-import HumeChat from "~/components/hume/Chat"
+import VoiceInterface from "~/components/voice/VoiceInterface"
 import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
 import useVoice from "~/hooks/useVoice"
 import { api } from "~/utils/api"
@@ -19,9 +15,7 @@ const HUME_CONFIGS = {
 } as const
 
 const QwenVoicePage: NextPage = () => {
-  const [message, setMessage] = useState("")
   const [isDarkMode, setIsDarkMode] = useState(true)
-  const conversationEndRef = useRef<HTMLDivElement>(null)
   const [model, setModel] = useState<
     "qwen-omni-turbo" | "qwen2.5-omni-7b" | "hume-evi"
   >("qwen-omni-turbo")
@@ -29,12 +23,14 @@ const QwenVoicePage: NextPage = () => {
     "Chelsie",
   )
   const [humeVoice, setHumeVoice] = useState<"Stanley" | "Vince">("Stanley")
-  const [chatParameters, setChatParameters] = useState<ChatParameters>({
+
+  // Chat parameters for Qwen models
+  const chatParameters = {
     temperature: 0.7,
     top_p: 1.0,
     presence_penalty: 0.0,
     frequency_penalty: 0.0,
-  })
+  }
 
   // First get the conversationId from useVoice
   const [realtimeCallbacks, setRealtimeCallbacks] = useState<{
@@ -94,16 +90,6 @@ const QwenVoicePage: NextPage = () => {
     onConversationComplete,
   ])
 
-  // Auto-scroll to bottom when conversation updates
-  useEffect(() => {
-    if (conversationEndRef.current) {
-      conversationEndRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "end",
-      })
-    }
-  }, [conversation?.messages])
-
   useEffect(() => {
     // Check for saved theme preference or default to dark mode
     const savedTheme = localStorage.getItem("theme")
@@ -123,25 +109,6 @@ const QwenVoicePage: NextPage = () => {
     localStorage.setItem("theme", newMode ? "dark" : "light")
     document.documentElement.classList.toggle("dark", newMode)
     document.documentElement.classList.toggle("light", !newMode)
-  }
-
-  const getButtonText = () => {
-    if (isRecording) return "Stop Recording"
-    if (isPlaying) return "Playing Response..."
-    return "Start Recording"
-  }
-
-  const getButtonClass = () => {
-    const baseClass =
-      "rounded-xl px-6 py-3 text-white font-medium transition-colors duration-200"
-
-    if (isRecording) {
-      return `${baseClass} bg-error cursor-not-allowed`
-    }
-    if (isPlaying) {
-      return `${baseClass} bg-warning cursor-not-allowed`
-    }
-    return `${baseClass} bg-primary-600 hover:bg-primary-500 active:bg-primary-700`
   }
 
   return (
@@ -278,12 +245,12 @@ const QwenVoicePage: NextPage = () => {
             </div>
           </div>
 
-          {/* Conditional Interface Rendering */}
-          {model === "hume-evi" ? (
-            // Hume EVI Interface
-            <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
-              {humeAuth?.accessToken ? (
-                <HumeChat
+          {/* Unified Voice Interface */}
+          <div className="relative h-[600px] w-full max-w-4xl overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
+            {model === "hume-evi" ? (
+              humeAuth?.accessToken ? (
+                <VoiceInterface
+                  provider="hume"
                   accessToken={humeAuth.accessToken}
                   configId={HUME_CONFIGS[humeVoice]}
                 />
@@ -293,114 +260,21 @@ const QwenVoicePage: NextPage = () => {
                     Loading Hume access token...
                   </p>
                 </div>
-              )}
-            </div>
-          ) : (
-            // Qwen Voice Chat Interface
-            <>
-              <div className="flex flex-col items-center gap-6">
-                <button
-                  type="button"
-                  onClick={toggleRecording}
-                  disabled={isPlaying}
-                  className={getButtonClass()}
-                >
-                  {getButtonText()}
-                </button>
-
-                <div className="max-w-md text-center text-text-primary">
-                  <p className="mb-2">
-                    Click the button to start recording, click again to stop.
-                  </p>
-                  <p className="text-sm">
-                    Qwen2.5-Omni will respond with synthesized speech.
-                  </p>
-                </div>
-              </div>
-
-              {/* Status Indicators */}
-              <div className="flex gap-4 text-sm">
-                <div
-                  className={`flex items-center gap-2 ${isRecording ? "text-error" : "text-text-muted"}`}
-                >
-                  <div
-                    className={`h-2 w-2 rounded-full ${isRecording ? "animate-pulse bg-error" : "bg-border-primary"}`}
-                  />
-                  Recording
-                </div>
-                <div
-                  className={`flex items-center gap-2 ${isPlaying ? "text-warning" : "text-text-muted"}`}
-                >
-                  <div
-                    className={`h-2 w-2 rounded-full ${isPlaying ? "animate-pulse bg-warning" : "bg-border-primary"}`}
-                  />
-                  Playing
-                </div>
-              </div>
-
-              <div className="flex w-full flex-col items-center gap-6">
-                <input
-                  type="text"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="w-full rounded-md border border-border-primary bg-bg-surface p-2 text-text-primary placeholder:text-text-muted"
-                  placeholder="Type a message..."
-                />
-                <button
-                  type="button"
-                  onClick={() => sendMessageToModel(message)}
-                  disabled={isPlaying}
-                  className={getButtonClass()}
-                >
-                  Send Message to Model
-                </button>
-              </div>
-
-              {/* AI Parameters */}
-              <div className="w-full max-w-2xl">
-                <ChatParameterPanel
-                  parameters={chatParameters}
-                  onParametersChange={setChatParameters}
-                />
-              </div>
-
-              {/* Conversation History */}
-              {conversation && conversation.messages.length > 0 && (
-                <div className="mt-8 w-full max-w-2xl rounded-lg border border-border-primary bg-bg-secondary p-6">
-                  <h3 className="mb-4 font-semibold text-text-primary">
-                    Conversation History
-                  </h3>
-                  <div className="max-h-96 space-y-3 overflow-y-auto">
-                    {conversation.messages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`rounded-lg p-3 ${
-                          msg.type === "user"
-                            ? "ml-4 bg-primary-600/20"
-                            : "mr-4 bg-bg-overlay"
-                        }`}
-                      >
-                        <div className="mb-1 flex items-center gap-2">
-                          <span className="font-medium text-text-muted text-xs">
-                            {msg.type === "user" ? "You" : "Qwen"}
-                            {msg.audioTranscript && " (voice)"}
-                          </span>
-                          <span className="text-text-muted text-xs">
-                            {new Date(msg.timestamp).toLocaleTimeString()}
-                          </span>
-                        </div>
-                        <p className="whitespace-pre-wrap text-text-secondary">
-                          {msg.content}
-                        </p>
-                      </div>
-                    ))}
-                    {/* Invisible element to scroll to */}
-                    <div ref={conversationEndRef} />
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+              )
+            ) : (
+              <VoiceInterface
+                provider="qwen"
+                qwenControls={{
+                  toggleRecording,
+                  isRecording,
+                  isPlaying,
+                  sendMessageToModel,
+                  conversationId,
+                }}
+                qwenMessages={conversation?.messages || []}
+              />
+            )}
+          </div>
         </div>
       </main>
       <Toaster />
