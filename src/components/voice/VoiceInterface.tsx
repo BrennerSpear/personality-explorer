@@ -45,7 +45,9 @@ function HumeVoiceInterface({
   const content = (
     <>
       <HumeMessages ref={ref} showControls={showControls} />
-      {showControls && <HumeControls accessToken={accessToken} configId={configId} />}
+      {showControls && (
+        <HumeControls accessToken={accessToken} configId={configId} />
+      )}
     </>
   )
 
@@ -103,7 +105,12 @@ function HumeMessages({
   const adaptedMessages = adaptHumeMessages(humeMessages)
 
   return (
-    <GenericMessages ref={ref} messages={adaptedMessages} showEmotions={true} showControls={showControls} />
+    <GenericMessages
+      ref={ref}
+      messages={adaptedMessages}
+      showEmotions={true}
+      showControls={showControls}
+    />
   )
 }
 

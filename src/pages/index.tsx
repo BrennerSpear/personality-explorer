@@ -1,18 +1,16 @@
+import { useVoice as useHumeVoice, VoiceProvider } from "@humeai/voice-react"
+import { Loader2, Mic, MicOff, Phone } from "lucide-react"
 import type { NextPage } from "next"
 import Head from "next/head"
 import { useTheme } from "next-themes"
-import { useEffect, useState, useRef, type ComponentRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Toaster } from "sonner"
-import { Mic, MicOff, Phone } from "lucide-react"
+import MicFFT from "~/components/hume/MicFFT"
 import { Button } from "~/components/ui/button"
 import VoiceInterface from "~/components/voice/VoiceInterface"
-import GenericMessages from "~/components/voice/GenericMessages"
-import MicFFT from "~/components/hume/MicFFT"
-import { adaptHumeMessages, type HumeMessage } from "~/components/voice/adapters/messageAdapter"
 import { useRealtimeConversation } from "~/hooks/useRealtimeConversation"
 import useVoice from "~/hooks/useVoice"
 import { api } from "~/utils/api"
-import { useVoice as useHumeVoice, VoiceProvider } from "@humeai/voice-react"
 
 // Hume EVI voice configurations - replace with your actual config IDs
 const HUME_CONFIGS = {
@@ -60,7 +58,13 @@ interface VoiceControlButtonProps {
 }
 
 // Unified Hume Interface with external controls
-function HumeUnifiedInterface({ accessToken, configId }: { accessToken: string; configId: string }) {
+function HumeUnifiedInterface({
+  accessToken,
+  configId,
+}: {
+  accessToken: string
+  configId: string
+}) {
   return (
     <div className="w-full max-w-4xl space-y-6">
       <VoiceProvider
@@ -89,15 +93,20 @@ function HumeUnifiedInterface({ accessToken, configId }: { accessToken: string; 
   )
 }
 
-
-
-function HumeControlsButton({ accessToken, configId }: { accessToken: string; configId: string }) {
-  const { disconnect, status, connect, isMuted, unmute, mute, micFft } = useHumeVoice()
+function HumeControlsButton({
+  accessToken,
+  configId,
+}: {
+  accessToken: string
+  configId: string
+}) {
+  const { disconnect, status, connect, isMuted, unmute, mute, micFft } =
+    useHumeVoice()
   const [isDisconnecting, setIsDisconnecting] = useState(false)
 
   const isConnected = status.value === "connected" && !isDisconnecting
   const isConnecting = status.value === "connecting"
-  const isRecording = !isMuted && isConnected
+  const _isRecording = !isMuted && isConnected
 
   const handleConnect = () => {
     setIsDisconnecting(false)
@@ -140,11 +149,7 @@ function HumeControlsButton({ accessToken, configId }: { accessToken: string; co
           variant={isMuted ? "outline" : "default"}
           size="sm"
         >
-          {isMuted ? (
-            <MicOff className="size-4" />
-          ) : (
-            <Mic className="size-4" />
-          )}
+          {isMuted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
         </Button>
 
         <div className="relative grid h-8 w-48 shrink grow-0">
@@ -158,10 +163,7 @@ function HumeControlsButton({ accessToken, configId }: { accessToken: string; co
           size="sm"
           disabled={isDisconnecting}
         >
-          <Phone
-            className="size-4 fill-current opacity-50"
-            strokeWidth={0}
-          />
+          <Phone className="size-4 fill-current opacity-50" strokeWidth={0} />
           <span>{isDisconnecting ? "Disconnecting..." : "End Call"}</span>
         </Button>
       </div>
@@ -175,13 +177,8 @@ function HumeControlsButton({ accessToken, configId }: { accessToken: string; co
       disabled={isConnecting}
       variant="outline"
     >
-      <Phone
-        className="size-4 fill-current opacity-50"
-        strokeWidth={0}
-      />
-      <span>
-        {isConnecting ? "Connecting..." : "Start Call"}
-      </span>
+      <Phone className="size-4 fill-current opacity-50" strokeWidth={0} />
+      <span>{isConnecting ? "Connecting..." : "Start Call"}</span>
     </Button>
   )
 }
@@ -196,7 +193,10 @@ function VoiceControlButton({
   // For Hume EVI, we'll create a wrapper that provides the VoiceProvider context
   if (model === "hume-evi") {
     return (
-      <HumeExternalControls accessToken={humeAuth?.accessToken || ""} configId={configId || ""} />
+      <HumeControlsButton
+        accessToken={humeAuth?.accessToken || ""}
+        configId={configId || ""}
+      />
     )
   }
 
@@ -581,10 +581,26 @@ const QwenVoicePage: NextPage = () => {
                 configId={HUME_CONFIGS[humeVoice]}
               />
             ) : (
-              <div className="flex h-full items-center justify-center">
-                <p className="text-text-secondary">
-                  Loading Hume access token...
-                </p>
+              <div className="w-full max-w-4xl space-y-6">
+                {/* Loading placeholder that matches the actual interface size */}
+                <div className="flex justify-center">
+                  <Button
+                    className="flex items-center gap-1.5 rounded-full border border-border-primary"
+                    disabled
+                    variant="outline"
+                  >
+                    <Loader2 className="size-4 animate-spin" />
+                    <span>Loading...</span>
+                  </Button>
+                </div>
+
+                <div className="relative h-[600px] w-full overflow-hidden rounded-lg border border-border-primary bg-bg-secondary">
+                  <div className="flex h-full items-center justify-center">
+                    <p className="text-text-secondary">
+                      Loading Hume access token...
+                    </p>
+                  </div>
+                </div>
               </div>
             )
           ) : (
@@ -602,7 +618,7 @@ const QwenVoicePage: NextPage = () => {
                     sendMessageToModel,
                     conversationId,
                   }}
-                  conversation={conversation}
+                  conversation={conversation || undefined}
                   isWaitingForResponse={isWaitingForResponse}
                 />
               </div>

@@ -17,13 +17,23 @@ const GenericMessages = forwardRef<
   ComponentRef<typeof motion.div>,
   GenericMessagesProps
 >(function GenericMessages(
-  { messages, showEmotions = false, className, isWaitingForResponse = false, showControls = true },
+  {
+    messages,
+    showEmotions = false,
+    className,
+    isWaitingForResponse = false,
+    showControls = true,
+  },
   ref,
 ) {
   return (
     <motion.div
       layoutScroll
-      className={cn("grow overflow-auto p-4", showControls ? "pt-24" : "pt-4", className)}
+      className={cn(
+        "grow overflow-auto p-4",
+        showControls ? "pt-24" : "pt-4",
+        className,
+      )}
       ref={ref}
     >
       <motion.div
