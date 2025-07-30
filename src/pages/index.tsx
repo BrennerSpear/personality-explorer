@@ -11,9 +11,9 @@ import { api } from "~/utils/api"
 // Hume EVI voice configurations - replace with your actual config IDs
 const HUME_CONFIGS = {
   Stanley: "768d0950-66a1-401d-8b44-4fe3648e0d74",
-  Vince: "f2e54a6e-680a-4931-8553-68099581846b",
   Quark: "f3358608-6b8f-4faf-9c14-4c0fb8ddce93",
   Iris: "7893ce24-35af-4fc1-86e7-c0205e25b622",
+  "DJ-Byte": "1ad90b99-768e-449e-8fb4-6c27d658d84f",
 } as const
 
 // Derive the available Hume voices from the config keys
@@ -100,10 +100,6 @@ const QwenVoicePage: NextPage = () => {
     { configId: HUME_CONFIGS.Stanley },
     { enabled: !!HUME_CONFIGS.Stanley },
   )
-  const vinceConfig = api.hume.getConfigById.useQuery(
-    { configId: HUME_CONFIGS.Vince },
-    { enabled: !!HUME_CONFIGS.Vince },
-  )
   const quarkConfig = api.hume.getConfigById.useQuery(
     { configId: HUME_CONFIGS.Quark },
     { enabled: !!HUME_CONFIGS.Quark },
@@ -112,13 +108,17 @@ const QwenVoicePage: NextPage = () => {
     { configId: HUME_CONFIGS.Iris },
     { enabled: !!HUME_CONFIGS.Iris },
   )
+  const djByteConfig = api.hume.getConfigById.useQuery(
+    { configId: HUME_CONFIGS["DJ-Byte"] },
+    { enabled: !!HUME_CONFIGS["DJ-Byte"] },
+  )
 
   // Get the currently selected config
   const humeConfigMap = {
     Stanley: stanleyConfig.data,
-    Vince: vinceConfig.data,
     Quark: quarkConfig.data,
     Iris: irisConfig.data,
+    "DJ-Byte": djByteConfig.data,
   } as const
 
   const currentHumeConfig = humeConfigMap[humeVoice] || null
