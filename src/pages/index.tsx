@@ -374,6 +374,16 @@ const QwenVoicePage: NextPage = () => {
           name="description"
           content="Speech-to-speech chat with Qwen and Hume"
         />
+        <meta property="og:title" content="Personality Explorer" />
+        <meta property="og:description" content="Speech-to-speech chat with Qwen and Hume" />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content="https://speech-to-speech.brennerspear.com/og.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Personality Explorer" />
+        <meta name="twitter:description" content="Speech-to-speech chat with Qwen and Hume" />
+        <meta name="twitter:image" content="https://speech-to-speech.brennerspear.com/og.png" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <main className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-bg-secondary to-bg-primary">
